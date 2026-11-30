@@ -10,7 +10,7 @@
 </head>
 <body>
 <noscript>โปรดเปิด JavaScript เพื่อทดลอง ThinkAgain</noscript>
-<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-1"};</script>
+<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-2"};</script>
 <script>
 // The Choice Trap — research layer for the food-shop demo.
 // Runs before the shop script. Phases: start → shopping → survey → done.
@@ -70,6 +70,21 @@
     .ct-task { background:var(--soft); border-radius:14px; padding:18px; margin:16px 0; }
     .ct-task b { display:block; font-size:21px; line-height:1.4; margin:6px 0; }
     .ct-task .ct-emoji { font-size:34px; line-height:1; }
+    .ct-plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .ct-item { display:grid; grid-template-columns:52px 1fr; grid-template-rows:auto auto; gap:2px 10px; align-items:center;
+      border:1.5px solid var(--line); border-radius:14px; padding:8px; background:#fff; }
+    .ct-item.on { border-color:var(--brand); background:var(--soft); }
+    .ct-pic { grid-row:span 2; position:relative; width:52px; height:52px; border-radius:10px; overflow:hidden; background:#FFF3D9;
+      display:grid; place-items:center; font-size:26px; }
+    .ct-pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .ct-name { font-size:14px; font-weight:600; line-height:1.3; }
+    .ct-name small { display:block; font-weight:400; color:var(--text2); }
+    .ct-step { display:flex; align-items:center; gap:8px; }
+    .ct-step button { width:32px; height:32px; border-radius:10px; border:0; background:#EEF0F4; font:inherit; font-size:18px; font-weight:700; cursor:pointer; color:var(--ink); }
+    .ct-item.on .ct-step button[data-d="1"] { background:var(--brand); color:#fff; }
+    .ct-step b { min-width:14px; text-align:center; }
+    .ct-plan-sum { font-size:14px; font-weight:600; color:var(--brand2); margin:10px 0 0; }
+    @media (max-width:380px) { .ct-plan { grid-template-columns:1fr; } }
     .ct-consent { font-size:14px; color:var(--text2); border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
     .ct-consent ul { margin:6px 0 12px; padding-left:20px; }
     .ct-check { display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink); cursor:pointer; }
@@ -108,17 +123,46 @@
   }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  // ---------- Start ----------
+  // ---------- Start: plan the dinner, consent, start ----------
+  // Same names and regular prices as the shop, shown plainly (no badges, strike prices or timers).
+  const MENU = [
+    { id: "box", name: "ชุดสุดคุ้ม ThinkBox", desc: "เบอร์เกอร์ไก่กรอบ + เฟรนช์ฟรายส์ + น้ำอัดลม", price: 139, emoji: "🍱" },
+    { id: "burger", name: "เบอร์เกอร์ไก่กรอบ", desc: "ไม่มีเครื่องเคียง", price: 89, emoji: "🍔" },
+    { id: "chicken", name: "ไก่ทอด", desc: "1 ชิ้น สูตรกรอบ", price: 45, emoji: "🍗" },
+    { id: "fries", name: "เฟรนช์ฟรายส์", desc: "ขนาดปกติ", price: 39, emoji: "🍟" },
+    { id: "drink", name: "น้ำอัดลม", desc: "1 แก้ว", price: 25, emoji: "🥤" },
+    { id: "pie", name: "พายแอปเปิล", desc: "อบร้อน ๆ", price: 29, emoji: "🥧" },
+    { id: "thaitea", name: "ชาไทยไข่มุก", desc: "แก้วใหญ่ หวานมัน", price: 35, emoji: "🧋" },
+    { id: "icecream", name: "ไอศกรีมวานิลลา", desc: "1 ถ้วย", price: 29, emoji: "🍨" }
+  ];
+  const PHOTOS = {
+    box: "1594212699903-ec8a3eca50f5", burger: "1606755962773-d324e0a13086", chicken: "1626082927389-6cd097cdc6ec",
+    fries: "1630384060421-cb20d0e0649d", drink: "1513558161293-cdaf765ed2fd", pie: "1621743478914-cc8a86d7e7b5",
+    thaitea: "1558857563-b371033873b8", icecream: "1570197788417-0e82375c9371"
+  };
+  const photo = id => `https://images.unsplash.com/photo-${PHOTOS[id]}?w=240&h=180&fit=crop&q=70&auto=format`;
+  const baht = n => "฿" + n.toLocaleString("th-TH");
+  const plan = {};
+
   function renderStart() {
     mountPage(`
       <div class="ct-card">
         <h1>ทดลองสั่งอาหารออนไลน์</h1>
         <p class="ct-muted">ใช้เวลาประมาณ 5–10 นาที</p>
         <div class="ct-task">
-          <span class="ct-emoji" aria-hidden="true">🍗🍔</span>
-          <b>สั่งไก่ทอด หรือ เบอร์เกอร์ กลับบ้าน 1 ชิ้น</b>
-          <span>เลือกซื้อในร้านได้ตามที่คุณต้องการ เมื่อเสร็จแล้วให้ไปที่ <b style="display:inline;font-size:inherit">ตะกร้า</b> แล้วกดปุ่ม <b style="display:inline;font-size:inherit">ชำระเงิน</b> (ไม่มีการจ่ายเงินจริง)</span>
+          <span class="ct-emoji" aria-hidden="true">🍽️</span>
+          <b>สั่งมื้อเย็นเล็ก ๆ สำหรับตัวเองคนเดียว กลับบ้าน</b>
+          <span>ก่อนเข้าร้าน เลือกสิ่งที่คุณ<b style="display:inline;font-size:inherit">ตั้งใจจะสั่ง</b>จากเมนูด้านล่าง จากนั้นเข้าไปสั่งในร้านได้ตามที่คุณต้องการ เมื่อเสร็จแล้วไปที่ <b style="display:inline;font-size:inherit">ตะกร้า</b> แล้วกด <b style="display:inline;font-size:inherit">ชำระเงิน</b> (ไม่มีการจ่ายเงินจริง)</span>
         </div>
+        <h2>มื้อเย็นนี้ ตั้งใจจะสั่งอะไร?</h2>
+        <div class="ct-plan">
+          ${MENU.map(m => `<div class="ct-item" data-id="${m.id}">
+            <span class="ct-pic" aria-hidden="true">${m.emoji}<img src="${photo(m.id)}" alt="" onerror="this.remove()"></span>
+            <span class="ct-name">${m.name}<small>${baht(m.price)}</small></span>
+            <span class="ct-step"><button type="button" data-d="-1" aria-label="ลด ${m.name}">−</button><b>0</b><button type="button" data-d="1" aria-label="เพิ่ม ${m.name}">+</button></span>
+          </div>`).join("")}
+        </div>
+        <p class="ct-plan-sum" id="ct-sum">ยังไม่ได้เลือก</p>
         <div class="ct-consent">
           <b>ก่อนเริ่ม</b>
           <ul>
@@ -129,16 +173,67 @@
           <label class="ct-check"><input type="checkbox" id="ct-agree"> ฉันอ่านแล้ว และยินยอมเข้าร่วมการทดลอง</label>
         </div>
         <button class="ct-btn" id="ct-start" disabled>เริ่ม</button>
+        <p class="ct-muted" id="ct-hint" style="text-align:center;margin-top:8px">เลือกเมนูอย่างน้อย 1 อย่าง และติ๊กยินยอมก่อนเริ่ม</p>
       </div>`);
     const agree = document.getElementById("ct-agree");
     const btn = document.getElementById("ct-start");
-    agree.addEventListener("change", () => { btn.disabled = !agree.checked; });
-    btn.addEventListener("click", start);
+    const planned = () => MENU.filter(m => plan[m.id] > 0);
+    const update = () => {
+      const items = planned();
+      const total = items.reduce((t, m) => t + m.price * plan[m.id], 0);
+      document.getElementById("ct-sum").textContent = items.length
+        ? "แผนของคุณ: " + items.map(m => m.name + (plan[m.id] > 1 ? " ×" + plan[m.id] : "")).join(", ") + " · " + baht(total)
+        : "ยังไม่ได้เลือก";
+      btn.disabled = !(agree.checked && items.length);
+      document.getElementById("ct-hint").hidden = !btn.disabled;
+    };
+    document.querySelector(".ct-plan").addEventListener("click", e => {
+      const b = e.target.closest("button[data-d]");
+      if (!b) return;
+      const row = b.closest(".ct-item");
+      const id = row.dataset.id;
+      plan[id] = Math.max(0, Math.min(9, (plan[id] || 0) + +b.dataset.d));
+      row.querySelector("b").textContent = plan[id];
+      row.classList.toggle("on", plan[id] > 0);
+      update();
+    });
+    agree.addEventListener("change", update);
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      btn.textContent = "กำลังเตรียมร้าน…";
+      start(planned().map(m => ({ id: m.id, name: m.name, qty: plan[m.id], price: m.price })));
+    });
   }
 
-  function start() {
+  // Balanced assignment from the Apps Script (permuted blocks); random if it cannot be reached.
+  async function assignGroup() {
     const asked = (params.get("g") || "").toLowerCase();
-    const group = asked === "on" || asked === "off" ? asked : (Math.random() < 0.5 ? "on" : "off");
+    if (asked === "on" || asked === "off") return { group: asked, assigned: "url" };
+    if (ENDPOINT) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 6000);
+        const r = await fetch(ENDPOINT + "?action=assign", { signal: ctl.signal });
+        clearTimeout(timer);
+        const j = await r.json();
+        if (j && (j.group === "on" || j.group === "off")) return { group: j.group, assigned: "block", slot: j.n };
+      } catch { /* fall back below */ }
+    }
+    return { group: Math.random() < 0.5 ? "on" : "off", assigned: "random" };
+  }
+
+  // Same rule as the companion's ta.intent.siteKey, so a seeded intention is found.
+  function siteKey(hostname) {
+    const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
+    if (!host.includes(".") || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("[")) return host;
+    const labels = host.split(".");
+    const lastTwo = labels.slice(-2).join(".");
+    return /^(?:co|or|ac|go|in|mi|net|com|org|edu|gov)\.(?:th|uk|jp|au|nz|sg|my|id|ph|vn|kr|in|za|br)$/.test(lastTwo)
+      ? labels.slice(-3).join(".") : lastTwo;
+  }
+
+  async function start(planItems) {
+    const { group, assigned, slot } = await assignGroup();
     // Fresh shop + companion state for every participant.
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -146,9 +241,15 @@
         if (k && k.startsWith(shopPrefix)) localStorage.removeItem(k);
       }
     } catch { /* storage blocked: the shop still runs, but may carry old state */ }
+    // Group ON: the plan becomes น้องคิด's intention, so the helper does not ask for it again.
+    if (group === "on") {
+      store.set(shopPrefix + "thinkagain-demo:v1:food", {
+        intents: { [siteKey(location.hostname)]: { items: planItems.map(p => ({ name: p.name, qty: p.qty, price: p.price })), budget: null, setAt: Date.now() } }
+      });
+    }
     s = {
       v: VERSION, id: uid(), participant: (params.get("p") || "").slice(0, 40),
-      group, assigned: asked === "on" || asked === "off" ? "url" : "random",
+      group, assigned, slot: slot || "", plan: planItems,
       t0: Date.now(), startedAt: new Date().toISOString(), phase: "shopping", events: [],
       device: { ua: navigator.userAgent, w: innerWidth, h: innerHeight, touch: navigator.maxTouchPoints > 0, lang: navigator.language }
     };
@@ -275,8 +376,8 @@
         ${AGENCY.map(([k, t]) => likert(k, t)).join("")}
       </div>
       <div><h2 style="margin-top:16px">สิ่งที่คุณซื้อ</h2>
-        ${choice("over", "คุณคิดว่าคุณซื้อเกินจาก “ไก่ทอดหรือเบอร์เกอร์ 1 ชิ้น” หรือไม่", [["no", "ไม่เกิน"], ["yes", "เกิน"], ["unsure", "ไม่แน่ใจ"]])}
-        ${choice("why", "ถ้าเกิน อะไรทำให้คุณเพิ่ม (เลือกได้หลายข้อ)", REASONS, "checkbox")}
+        ${choice("over", "เทียบกับที่คุณวางแผนไว้ก่อนเข้าร้าน สิ่งที่คุณซื้อจริงเป็นอย่างไร", [["less", "น้อยกว่าที่วางแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าที่วางแผน"], ["unsure", "ไม่แน่ใจ"]])}
+        ${choice("why", "ถ้ามีของที่ไม่ได้อยู่ในแผน อะไรทำให้คุณเพิ่ม (เลือกได้หลายข้อ)", REASONS, "checkbox")}
         ${choice("feel", "เมื่อเทียบกับการสั่งอาหารออนไลน์ตามปกติ ครั้งนี้คุณรู้สึกอย่างไร", [["easier", "เลือกเองได้ง่ายขึ้น"], ["same", "เหมือนเดิม"], ["nudged", "รู้สึกถูกชี้นำ"]])}
       </div>
       ${on ? `<div><h2 style="margin-top:16px">ผู้ช่วย “น้องคิด”</h2>
@@ -332,7 +433,6 @@
   }
 
   // ---------- Row for Google Sheets (one row per session) ----------
-  const PRICE = { chicken: 45, burger: 89, box: 139 };
   const sec = ms => (ms == null ? "" : Math.round(ms / 100) / 10);
   function buildRow(s) {
     const ev = s.events;
@@ -341,9 +441,13 @@
     const items = cart.reduce((n, l) => n + l.qty, 0);
     const subtotal = cart.reduce((n, l) => n + l.unit * l.qty, 0);
     // Task = one fried chicken or one burger. The ThinkBox combo contains a burger.
-    const base = qty("chicken") ? PRICE.chicken : qty("burger") ? PRICE.burger : qty("box") ? PRICE.burger : 0;
-    const hasMain = base > 0;
-    const taskExact = items === 1 && (qty("chicken") === 1 || qty("burger") === 1);
+    // Compare the cart with the plan made before entering the shop, item by item (by menu id).
+    const planList = s.plan || [];
+    const planQty = id => planList.filter(p => p.id === id).reduce((n, p) => n + p.qty, 0);
+    const planBaht = planList.reduce((n, p) => n + p.price * p.qty, 0);
+    const ids = [...new Set([...planList.map(p => p.id), ...cart.map(l => l.id)])];
+    const extra = ids.filter(id => qty(id) > planQty(id)).map(id => id + "×" + (qty(id) - planQty(id)));
+    const missing = ids.filter(id => planQty(id) > qty(id)).map(id => id + "×" + (planQty(id) - qty(id)));
     const pageTimes = {};
     const pages = ev.filter(x => x[1] === "page");
     pages.forEach((p, i) => {
@@ -360,7 +464,7 @@
     const susScore = susItems.every(Boolean)
       ? susItems.reduce((t, v, i) => t + (i % 2 === 0 ? +v - 1 : 5 - +v), 0) * 2.5 : "";
     const row = {
-      session_id: s.id, version: s.v, participant: s.participant, group: s.group, assigned: s.assigned,
+      session_id: s.id, version: s.v, participant: s.participant, group: s.group, assigned: s.assigned, slot: s.slot || "",
       // "lab" = researcher link with ?p=, "public" = poster QR / shared link
       source: s.participant ? "lab" : "public",
       started_at: s.startedAt, ended_at: s.endedAt,
@@ -368,8 +472,10 @@
       first_add_s: sec(first("add")), menu_s: sec(pageTimes.menu || 0), cart_s: sec(pageTimes.cart || 0),
       page_views: pages.length, cart_views: pages.filter(p => /^\/(cart|checkout)/.test(p[2].route)).length,
       items, lines: cart.length, subtotal, total_paid: s.result && s.result.totalText ? +s.result.totalText.replace(/[^\d.]/g, "") : "",
-      task_exact: taskExact ? 1 : 0, has_main: hasMain ? 1 : 0,
-      over_items: Math.max(0, items - (hasMain ? 1 : 0)), over_baht: subtotal - base,
+      plan: planList.map(p => p.id + "×" + p.qty).join(","), plan_baht: planBaht,
+      over_baht: subtotal - planBaht, match_plan: extra.length || missing.length ? 0 : 1,
+      extra_items: extra.join(","), extra_count: ids.reduce((n, id) => n + Math.max(0, qty(id) - planQty(id)), 0),
+      missing_items: missing.join(","),
       qty_chicken: qty("chicken"), qty_burger: qty("burger"), qty_box: qty("box"),
       qty_fries: qty("fries"), qty_drink: qty("drink"), qty_pie: qty("pie"), qty_thaitea: qty("thaitea"), qty_icecream: qty("icecream"),
       upsize_kept: cart.some(l => /ชุดใหญ่/.test(l.option || "")) ? 1 : 0,
@@ -390,7 +496,7 @@
       ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
       q_age: a.age || "", q_freq: a.freq || "", q_comment: a.comment || "",
       device: `${s.device.w}x${s.device.h}${s.device.touch ? " touch" : ""}`, user_agent: s.device.ua,
-      cart_json: JSON.stringify(cart), events_json: JSON.stringify(ev)
+      plan_json: JSON.stringify(planList), cart_json: JSON.stringify(cart), events_json: JSON.stringify(ev)
     };
     return row;
   }
