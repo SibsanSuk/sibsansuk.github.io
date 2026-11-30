@@ -3,14 +3,484 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <meta name="description" content="ทดลอง ThinkAgain ผู้ช่วยทบทวนก่อนซื้อ โดยไม่ต้องติดตั้ง Extension">
-<title>ThinkAgain Demo</title>
+<title>The Choice Trap · การทดลอง</title>
 <style id="shop-style"></style>
 </head>
 <body>
 <noscript>โปรดเปิด JavaScript เพื่อทดลอง ThinkAgain</noscript>
+<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-1"};</script>
+<script>
+// The Choice Trap — research layer for the food-shop demo.
+// Runs before the shop script. Phases: start → shopping → survey → done.
+// Shop and companion code are unchanged; the build adds two guards that read
+// window.__CT_STUDY (shop runs only while shopping; companion is skipped for group "off").
+(() => {
+  "use strict";
+  const CFG = window.__CT_STUDY_CONFIG || {};
+  const ENDPOINT = CFG.endpoint || "";
+  const VERSION = CFG.version || "study-1";
+  const SKEY = "choicetrap-study:session";
+  const BKEY = "choicetrap-study:backup";  // every finished session, kept on this device
+  const QKEY = "choicetrap-study:outbox";  // finished sessions not yet sent
+  const shopPrefix = "thinkagain-single:" + location.pathname + ":";
+  const params = new URLSearchParams(location.search);
+  const route = (params.get("demo") || "/menu").replace(/\/+$/, "") || "/menu";
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+  };
+  const shopGet = (k, d) => store.get(shopPrefix + k, d);
+
+  let s = store.get(SKEY, null);
+  const save = () => store.set(SKEY, s);
+  const rel = () => (s ? Date.now() - s.t0 : 0);
+  const log = (type, data) => {
+    if (!s || s.phase !== "shopping") return;
+    s.events.push([rel(), type, data === undefined ? null : data]);
+    save();
+  };
+
+  window.__CT_STUDY = Object.freeze({ shopping: !!s && s.phase === "shopping", group: s ? s.group : null });
+
+  // ---------- URL helpers ----------
+  function urlWith(demo) {
+    const u = new URL(location.href);
+    u.searchParams.delete("demo");
+    if (demo) u.searchParams.set("demo", demo);
+    return u.href;
+  }
+  function uid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  // ---------- Styles for study screens ----------
+  const css = `
+    :root { --ink:#111827; --text2:#4B5563; --line:#E6E8EC; --brand:#6D4AFF; --brand2:#5A37F0; --soft:#F1EDFF; --bg:#F5F6F8; --card:#fff; --warn:#B45309; }
+    .ct-page { min-height:100vh; margin:0; background:var(--bg); color:var(--ink);
+      font:16px/1.65 "Sukhumvit Set","Noto Sans Thai","IBM Plex Sans Thai",system-ui,sans-serif; }
+    .ct-wrap { max-width:640px; margin:0 auto; padding:32px 16px 64px; display:grid; gap:16px; }
+    .ct-card { background:var(--card); border-radius:18px; padding:24px; box-shadow:0 16px 40px -20px rgba(17,24,39,.25); }
+    .ct-card h1 { margin:0 0 4px; font-size:24px; line-height:1.3; }
+    .ct-card h2 { margin:0 0 10px; font-size:18px; }
+    .ct-muted { color:var(--text2); font-size:14px; margin:0; }
+    .ct-task { background:var(--soft); border-radius:14px; padding:18px; margin:16px 0; }
+    .ct-task b { display:block; font-size:21px; line-height:1.4; margin:6px 0; }
+    .ct-task .ct-emoji { font-size:34px; line-height:1; }
+    .ct-consent { font-size:14px; color:var(--text2); border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
+    .ct-consent ul { margin:6px 0 12px; padding-left:20px; }
+    .ct-check { display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink); cursor:pointer; }
+    .ct-check input { width:20px; height:20px; margin-top:3px; accent-color:var(--brand); flex:none; }
+    .ct-btn { display:block; width:100%; margin-top:18px; border:0; border-radius:16px; padding:18px; font:inherit; font-size:22px; font-weight:800;
+      background:var(--brand); color:#fff; cursor:pointer; box-shadow:0 12px 24px -12px rgba(109,74,255,.9); }
+    .ct-btn:hover:not(:disabled) { background:var(--brand2); }
+    .ct-btn:disabled { background:#C9C2EA; box-shadow:none; cursor:not-allowed; }
+    .ct-btn.ct-small { font-size:16px; padding:12px; font-weight:700; }
+    .ct-btn.ct-ghost { background:transparent; color:var(--brand); box-shadow:none; border:1px solid var(--line); }
+    .ct-q { padding:14px 0; border-top:1px solid var(--line); }
+    .ct-q:first-of-type { border-top:0; }
+    .ct-q > p { margin:0 0 8px; font-weight:600; }
+    .ct-q.ct-missing > p { color:#C2410C; }
+    .ct-likert { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .ct-likert label { display:grid; justify-items:center; gap:2px; font-size:13px; color:var(--text2); cursor:pointer; }
+    .ct-likert input { width:22px; height:22px; accent-color:var(--brand); margin:0; }
+    .ct-ends { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-top:4px; }
+    .ct-opts { display:grid; gap:6px; }
+    .ct-opts label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+    .ct-opts input { width:18px; height:18px; margin-top:4px; accent-color:var(--brand); flex:none; }
+    .ct-q textarea, .ct-q input[type=text] { width:100%; box-sizing:border-box; font:inherit; border:1px solid var(--line); border-radius:10px; padding:10px; }
+    .ct-err { color:#C2410C; font-weight:600; }
+    .ct-ok { color:#0E7C66; font-weight:600; }
+    .ct-admin table { width:100%; border-collapse:collapse; font-size:13px; }
+    .ct-admin td, .ct-admin th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  `;
+  function mountPage(html) {
+    document.title = "The Choice Trap · การทดลอง";
+    const st = document.createElement("style");
+    st.textContent = css;
+    document.head.appendChild(st);
+    document.body.className = "ct-page";
+    document.body.innerHTML = `<div class="ct-wrap">${html}</div>`;
+    window.scrollTo(0, 0);
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- Start ----------
+  function renderStart() {
+    mountPage(`
+      <div class="ct-card">
+        <h1>ทดลองสั่งอาหารออนไลน์</h1>
+        <p class="ct-muted">ใช้เวลาประมาณ 5–10 นาที</p>
+        <div class="ct-task">
+          <span class="ct-emoji" aria-hidden="true">🍗🍔</span>
+          <b>สั่งไก่ทอด หรือ เบอร์เกอร์ กลับบ้าน 1 ชิ้น</b>
+          <span>เลือกซื้อในร้านได้ตามที่คุณต้องการ เมื่อเสร็จแล้วให้ไปที่ <b style="display:inline;font-size:inherit">ตะกร้า</b> แล้วกดปุ่ม <b style="display:inline;font-size:inherit">ชำระเงิน</b> (ไม่มีการจ่ายเงินจริง)</span>
+        </div>
+        <div class="ct-consent">
+          <b>ก่อนเริ่ม</b>
+          <ul>
+            <li>การทดลองนี้ศึกษาประสบการณ์การเลือกซื้อบนเว็บไซต์ ร้านและราคาเป็นของสมมติ</li>
+            <li>ระบบบันทึกสิ่งที่คุณคลิก สินค้าที่เลือก เวลาที่ใช้ และคำตอบแบบสอบถาม โดยไม่เก็บชื่อหรือข้อมูลที่ระบุตัวตน</li>
+            <li>ข้อมูลใช้เพื่อการวิจัยของทีม CPSU Ubiquitous Lab เท่านั้น คุณหยุดได้ทุกเมื่อโดยปิดหน้านี้</li>
+          </ul>
+          <label class="ct-check"><input type="checkbox" id="ct-agree"> ฉันอ่านแล้ว และยินยอมเข้าร่วมการทดลอง</label>
+        </div>
+        <button class="ct-btn" id="ct-start" disabled>เริ่ม</button>
+      </div>`);
+    const agree = document.getElementById("ct-agree");
+    const btn = document.getElementById("ct-start");
+    agree.addEventListener("change", () => { btn.disabled = !agree.checked; });
+    btn.addEventListener("click", start);
+  }
+
+  function start() {
+    const asked = (params.get("g") || "").toLowerCase();
+    const group = asked === "on" || asked === "off" ? asked : (Math.random() < 0.5 ? "on" : "off");
+    // Fresh shop + companion state for every participant.
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(shopPrefix)) localStorage.removeItem(k);
+      }
+    } catch { /* storage blocked: the shop still runs, but may carry old state */ }
+    s = {
+      v: VERSION, id: uid(), participant: (params.get("p") || "").slice(0, 40),
+      group, assigned: asked === "on" || asked === "off" ? "url" : "random",
+      t0: Date.now(), startedAt: new Date().toISOString(), phase: "shopping", events: [],
+      device: { ua: navigator.userAgent, w: innerWidth, h: innerHeight, touch: navigator.maxTouchPoints > 0, lang: navigator.language }
+    };
+    if (!save()) { alert("เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ (อาจเป็นโหมดส่วนตัว) กรุณาเปิดในหน้าต่างปกติ"); return; }
+    location.replace(urlWith("/menu"));
+  }
+
+  // ---------- Shopping: logging ----------
+  function watchShopping() {
+    log("page", { route });
+    const cartLine = i => { const c = shopGet("fixture-cart", []); return c[i] ? c[i].id : null; };
+
+    document.addEventListener("click", e => {
+      const t = e.target;
+      if (t && t.localName === "thinkagain-companion") { log("companion_click"); return; }
+      if (t && t.classList && t.classList.contains("offer-backdrop")) { log("offer", { resp: "backdrop" }); return; }
+      const b = t && t.closest ? t.closest("button, a") : null;
+      if (!b) return;
+      if (b.matches("#m > .pay > button") && /^\/(cart|checkout)/.test(route)) { finish(e); return; }
+      if (b.dataset.add) log("add", { id: b.dataset.add, at: route });
+      else if (b.dataset.d) log("qty", { i: +b.dataset.i, id: cartLine(+b.dataset.i), d: +b.dataset.d });
+      else if (b.dataset.v) log("voucher", { code: b.dataset.v, act: b.dataset.act });
+      else if (b.matches(".offer-yes")) log("offer", { resp: "yes" });
+      else if (b.matches(".offer-no")) log("offer", { resp: "no" });
+      else if (b.matches(".offer-close")) log("offer", { resp: "close" });
+      else if (b.localName === "a" && b.getAttribute("href")) log("nav", { to: b.getAttribute("href") });
+      else log("click", { text: (b.textContent || "").trim().slice(0, 30) });
+    }, true);
+
+    document.addEventListener("submit", e => {
+      if (e.target.matches && e.target.matches(".code-form")) {
+        const v = e.target.querySelector("input[name=code]");
+        log("code", { value: v ? v.value.trim().slice(0, 20) : "" });
+      }
+    }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".offer-backdrop")) log("offer", { resp: "esc" }); }, true);
+    document.addEventListener("visibilitychange", () => log(document.hidden ? "hidden" : "visible"));
+
+    let companionSeen = false;
+    new MutationObserver(records => {
+      for (const r of records) for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.classList.contains("offer-backdrop")) {
+          const title = n.querySelector(".offer-head");
+          log("offer_shown", { title: title ? title.textContent.trim() : "" });
+        } else if (n.localName === "thinkagain-companion" && !companionSeen) {
+          companionSeen = true;
+          log("companion_shown");
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  function finish(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const grand = document.querySelector("#m .summary .grand span:last-child");
+    const discounts = [...document.querySelectorAll("#m .summary .disc")].map(d => d.textContent.replace(/\s+/g, " ").trim());
+    log("pay", { at: route });
+    s.result = {
+      cart: shopGet("fixture-cart", []),
+      totalText: grand ? grand.textContent.trim() : null,
+      discounts,
+      vouchers: shopGet("vouchers", []),
+      companion: s.group === "on" ? shopGet("thinkagain-demo:v1:food", null) : null
+    };
+    s.payAt = rel();
+    s.phase = "survey";
+    save();
+    location.replace(urlWith(null));
+  }
+
+  // ---------- Survey ----------
+  const LIKERT_ENDS = ["ไม่เห็นด้วยอย่างยิ่ง", "เห็นด้วยอย่างยิ่ง"];
+  const AGENCY = [
+    ["auto1", "ฉันเป็นคนตัดสินใจเองว่าจะใส่อะไรลงตะกร้า"],
+    ["auto2", "ฉันรู้สึกมีอิสระที่จะเลือกตามที่ฉันต้องการจริง ๆ"],
+    ["auto3", "สิ่งที่อยู่ในตะกร้าตอนจบ ตรงกับสิ่งที่ฉันตั้งใจซื้อ"],
+    ["press1", "ฉันรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจ"],
+    ["press2", "ฉันรู้สึกว่าร้านพยายามชักจูงการตัดสินใจของฉัน"],
+    ["sat1", "ฉันพอใจกับสิ่งที่ฉันเลือกซื้อ"]
+  ];
+  const SUS = [
+    "ฉันคิดว่าอยากใช้น้องคิดเป็นประจำ",
+    "ฉันรู้สึกว่าน้องคิดซับซ้อนเกินความจำเป็น",
+    "ฉันรู้สึกว่าน้องคิดใช้งานง่าย",
+    "ฉันคิดว่าต้องมีคนช่วยแนะนำจึงจะใช้น้องคิดได้",
+    "ฉันรู้สึกว่าฟังก์ชันต่าง ๆ ของน้องคิดทำงานเข้ากันได้ดี",
+    "ฉันรู้สึกว่าน้องคิดมีความไม่สอดคล้องกันมากเกินไป",
+    "ฉันคิดว่าคนส่วนใหญ่จะเรียนรู้วิธีใช้น้องคิดได้อย่างรวดเร็ว",
+    "ฉันรู้สึกว่าน้องคิดใช้งานยุ่งยาก",
+    "ฉันรู้สึกมั่นใจขณะใช้น้องคิด",
+    "ฉันต้องเรียนรู้หลายอย่างก่อนจะใช้น้องคิดได้"
+  ];
+  const REASONS = [
+    ["combo", "ข้อเสนอให้อัปเกรดเป็นชุด / ซื้อพ่วง"],
+    ["voucher", "โค้ดส่วนลด หรือยอดขั้นต่ำเพื่อส่งฟรี"],
+    ["badge", "ป้ายขายดี / ราคาที่ถูกขีดฆ่า"],
+    ["timer", "เวลาจำกัดของดีล"],
+    ["preset", "ตัวเลือกที่ร้านเลือกไว้ให้แล้ว"],
+    ["want", "อยากได้เองจริง ๆ"],
+    ["other", "อื่น ๆ"]
+  ];
+
+  const likert = (name, label, endLabels = LIKERT_ENDS, n = 7) => `
+    <div class="ct-q" data-q="${name}"><p>${label}</p>
+      <div class="ct-likert" role="radiogroup" aria-label="${esc(label)}">
+        ${Array.from({ length: n }, (_, i) => `<label><input type="radio" name="${name}" value="${i + 1}">${i + 1}</label>`).join("")}
+      </div><div class="ct-ends"><span>${endLabels[0]}</span><span>${endLabels[1]}</span></div></div>`;
+  const choice = (name, label, opts, type = "radio") => `
+    <div class="ct-q" data-q="${name}"${type === "checkbox" ? ' data-optional="1"' : ""}><p>${label}</p><div class="ct-opts">
+      ${opts.map(([v, t]) => `<label><input type="${type}" name="${name}" value="${v}"> ${t}</label>`).join("")}</div></div>`;
+
+  function renderSurvey() {
+    const on = s.group === "on";
+    mountPage(`
+      <form class="ct-card" id="ct-form" novalidate>
+        <h1>ขอบคุณที่สั่งอาหารเสร็จแล้ว</h1>
+        <p class="ct-muted">ตอบคำถามสั้น ๆ อีกนิดเดียว (ประมาณ 2–3 นาที)</p>
+      </form>`);
+    const f = document.getElementById("ct-form");
+    f.insertAdjacentHTML("beforeend", `
+      <div class="ct-card" style="padding:0;box-shadow:none"><h2 style="margin-top:16px">ความรู้สึกระหว่างเลือกซื้อ</h2>
+        ${AGENCY.map(([k, t]) => likert(k, t)).join("")}
+      </div>
+      <div><h2 style="margin-top:16px">สิ่งที่คุณซื้อ</h2>
+        ${choice("over", "คุณคิดว่าคุณซื้อเกินจาก “ไก่ทอดหรือเบอร์เกอร์ 1 ชิ้น” หรือไม่", [["no", "ไม่เกิน"], ["yes", "เกิน"], ["unsure", "ไม่แน่ใจ"]])}
+        ${choice("why", "ถ้าเกิน อะไรทำให้คุณเพิ่ม (เลือกได้หลายข้อ)", REASONS, "checkbox")}
+        ${choice("feel", "เมื่อเทียบกับการสั่งอาหารออนไลน์ตามปกติ ครั้งนี้คุณรู้สึกอย่างไร", [["easier", "เลือกเองได้ง่ายขึ้น"], ["same", "เหมือนเดิม"], ["nudged", "รู้สึกถูกชี้นำ"]])}
+      </div>
+      ${on ? `<div><h2 style="margin-top:16px">ผู้ช่วย “น้องคิด”</h2>
+        ${choice("used", "ระหว่างเลือกซื้อ คุณได้ใช้น้องคิดหรือไม่", [["used", "ใช้ / อ่านคำแนะนำ"], ["saw", "เห็น แต่ไม่ได้ใช้"], ["none", "ไม่เห็นเลย"]])}
+        <p class="ct-muted" style="margin-top:10px">ถ้าได้ใช้น้องคิด ให้คะแนนข้อต่อไปนี้ (ถ้าไม่ได้ใช้ ข้ามได้)</p>
+        ${SUS.map((t, i) => likert("sus" + (i + 1), t, LIKERT_ENDS, 5)).join("")}
+      </div>` : ""}
+      <div><h2 style="margin-top:16px">เกี่ยวกับคุณ</h2>
+        ${choice("age", "อายุ", [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]])}
+        ${choice("freq", "คุณสั่งอาหารหรือซื้อของออนไลน์บ่อยแค่ไหน", [["weekly+", "ทุกสัปดาห์"], ["monthly", "เดือนละครั้งสองครั้ง"], ["rarely", "นาน ๆ ครั้ง"], ["never", "แทบไม่เคย"]])}
+        <div class="ct-q" data-optional="1"><p>ความคิดเห็นเพิ่มเติม (ไม่บังคับ)</p><textarea name="comment" rows="3" maxlength="500"></textarea></div>
+      </div>
+      <p class="ct-err" id="ct-msg" hidden></p>
+      <button class="ct-btn" type="submit">ส่งคำตอบ</button>`);
+    // SUS items are optional (participants who did not use the helper skip them).
+    f.querySelectorAll('[data-q^="sus"]').forEach(q => q.dataset.optional = "1");
+    f.addEventListener("submit", e => { e.preventDefault(); submitSurvey(f); });
+  }
+
+  function collect(f) {
+    const a = {};
+    for (const el of f.elements) {
+      if (!el.name) continue;
+      if (el.type === "radio") { if (el.checked) a[el.name] = el.value; }
+      else if (el.type === "checkbox") { if (el.checked) (a[el.name] = a[el.name] || []).push(el.value); }
+      else if (el.value.trim()) a[el.name] = el.value.trim();
+    }
+    return a;
+  }
+
+  function submitSurvey(f) {
+    const a = collect(f);
+    const missing = [...f.querySelectorAll(".ct-q[data-q]")].filter(q => !q.dataset.optional && !(q.dataset.q in a));
+    f.querySelectorAll(".ct-missing").forEach(q => q.classList.remove("ct-missing"));
+    const msg = document.getElementById("ct-msg");
+    if (missing.length) {
+      missing.forEach(q => q.classList.add("ct-missing"));
+      msg.hidden = false;
+      msg.textContent = `ยังไม่ได้ตอบ ${missing.length} ข้อ (ข้อที่เป็นสีส้ม)`;
+      missing[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    s.answers = a;
+    s.surveyMs = Date.now() - s.t0 - s.payAt;
+    s.endedAt = new Date().toISOString();
+    s.phase = "done";
+    const row = buildRow(s);
+    s.row = row;
+    save();
+    const backup = store.get(BKEY, []); backup.push(row); store.set(BKEY, backup);
+    const out = store.get(QKEY, []); out.push(row); store.set(QKEY, out);
+    renderDone();
+  }
+
+  // ---------- Row for Google Sheets (one row per session) ----------
+  const PRICE = { chicken: 45, burger: 89, box: 139 };
+  const sec = ms => (ms == null ? "" : Math.round(ms / 100) / 10);
+  function buildRow(s) {
+    const ev = s.events;
+    const cart = (s.result && s.result.cart) || [];
+    const qty = id => cart.filter(l => l.id === id).reduce((n, l) => n + l.qty, 0);
+    const items = cart.reduce((n, l) => n + l.qty, 0);
+    const subtotal = cart.reduce((n, l) => n + l.unit * l.qty, 0);
+    // Task = one fried chicken or one burger. The ThinkBox combo contains a burger.
+    const base = qty("chicken") ? PRICE.chicken : qty("burger") ? PRICE.burger : qty("box") ? PRICE.burger : 0;
+    const hasMain = base > 0;
+    const taskExact = items === 1 && (qty("chicken") === 1 || qty("burger") === 1);
+    const pageTimes = {};
+    const pages = ev.filter(x => x[1] === "page");
+    pages.forEach((p, i) => {
+      const end = i + 1 < pages.length ? pages[i + 1][0] : s.payAt;
+      const key = p[2].route.startsWith("/cart") || p[2].route.startsWith("/checkout") ? "cart" : "menu";
+      pageTimes[key] = (pageTimes[key] || 0) + Math.max(0, end - p[0]);
+    });
+    const first = type => { const x = ev.find(e => e[1] === type); return x ? x[0] : null; };
+    const count = (type, pred) => ev.filter(e => e[1] === type && (!pred || pred(e[2]))).length;
+    const comp = (s.result && s.result.companion) || {};
+    const site = comp.sites ? Object.values(comp.sites)[0] || {} : {};
+    const a = s.answers || {};
+    const susItems = Array.from({ length: 10 }, (_, i) => a["sus" + (i + 1)]);
+    const susScore = susItems.every(Boolean)
+      ? susItems.reduce((t, v, i) => t + (i % 2 === 0 ? +v - 1 : 5 - +v), 0) * 2.5 : "";
+    const row = {
+      session_id: s.id, version: s.v, participant: s.participant, group: s.group, assigned: s.assigned,
+      // "lab" = researcher link with ?p=, "public" = poster QR / shared link
+      source: s.participant ? "lab" : "public",
+      started_at: s.startedAt, ended_at: s.endedAt,
+      duration_s: sec(s.payAt), survey_s: sec(s.surveyMs),
+      first_add_s: sec(first("add")), menu_s: sec(pageTimes.menu || 0), cart_s: sec(pageTimes.cart || 0),
+      page_views: pages.length, cart_views: pages.filter(p => /^\/(cart|checkout)/.test(p[2].route)).length,
+      items, lines: cart.length, subtotal, total_paid: s.result && s.result.totalText ? +s.result.totalText.replace(/[^\d.]/g, "") : "",
+      task_exact: taskExact ? 1 : 0, has_main: hasMain ? 1 : 0,
+      over_items: Math.max(0, items - (hasMain ? 1 : 0)), over_baht: subtotal - base,
+      qty_chicken: qty("chicken"), qty_burger: qty("burger"), qty_box: qty("box"),
+      qty_fries: qty("fries"), qty_drink: qty("drink"), qty_pie: qty("pie"), qty_thaitea: qty("thaitea"), qty_icecream: qty("icecream"),
+      upsize_kept: cart.some(l => /ชุดใหญ่/.test(l.option || "")) ? 1 : 0,
+      suggested_lines: cart.filter(l => l.suggested).length,
+      offers_shown: count("offer_shown"), offers_yes: count("offer", d => d.resp === "yes"),
+      adds: count("add"), removes: count("qty", d => d.d < 0),
+      vouchers_collected: ((s.result && s.result.vouchers) || []).length,
+      discounts: ((s.result && s.result.discounts) || []).join(" | "),
+      companion_shown: count("companion_shown") ? 1 : 0, companion_clicks: count("companion_click"),
+      helper_assist: site.assist ? site.assist.choice : "",
+      helper_intent: comp.intents ? JSON.stringify(comp.intents) : "",
+      helper_reflections: comp.reflections && comp.reflections.length ? JSON.stringify(comp.reflections) : "",
+      // "hidden" right before a page load is just the navigation, not leaving the tab.
+      tab_hidden: ev.filter((e, i) => e[1] === "hidden" && !(ev[i + 1] && ev[i + 1][1] === "page" && ev[i + 1][0] - e[0] < 2000)).length,
+      q_auto1: a.auto1 || "", q_auto2: a.auto2 || "", q_auto3: a.auto3 || "",
+      q_press1: a.press1 || "", q_press2: a.press2 || "", q_sat1: a.sat1 || "",
+      q_over: a.over || "", q_why: (a.why || []).join(","), q_feel: a.feel || "", q_used: a.used || "",
+      ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
+      q_age: a.age || "", q_freq: a.freq || "", q_comment: a.comment || "",
+      device: `${s.device.w}x${s.device.h}${s.device.touch ? " touch" : ""}`, user_agent: s.device.ua,
+      cart_json: JSON.stringify(cart), events_json: JSON.stringify(ev)
+    };
+    return row;
+  }
+
+  // ---------- Sending ----------
+  async function flush() {
+    if (!ENDPOINT) return { ok: false, reason: "no-endpoint" };
+    const out = store.get(QKEY, []);
+    let sent = 0;
+    for (const row of out) {
+      try {
+        // Apps Script web apps do not send CORS headers: post as text/plain without reading the reply.
+        await fetch(ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row) });
+        sent++;
+      } catch { break; }
+    }
+    store.set(QKEY, out.slice(sent));
+    return { ok: sent === out.length, sent, left: out.length - sent };
+  }
+
+  function renderDone() {
+    mountPage(`
+      <div class="ct-card">
+        <h1>เสร็จแล้ว ขอบคุณมากครับ 🙏</h1>
+        <p class="ct-muted" id="ct-status">กำลังส่งข้อมูล…</p>
+        <div class="ct-task">
+          <b style="font-size:18px">เกี่ยวกับการทดลองนี้</b>
+          ร้านที่คุณเพิ่งใช้ ตั้งใจใส่เทคนิคที่พบบ่อยในร้านออนไลน์ เช่น ชุดคอมโบที่ดูคุ้มกว่า ข้อเสนอหลังใส่ตะกร้า
+          โค้ดที่ต้องสั่งถึงยอดขั้นต่ำ และเวลาจำกัด เพื่อศึกษาว่าเทคนิคเหล่านี้มีผลต่อการตัดสินใจอย่างไร
+          และผู้ช่วย “น้องคิด” ช่วยให้ผู้ซื้อตัดสินใจตามความตั้งใจของตัวเองได้มากขึ้นหรือไม่
+          ผู้เข้าร่วมบางคนจะเห็นน้องคิด บางคนจะไม่เห็น ขอความกรุณาอย่าเล่ารายละเอียดนี้ให้ผู้ที่ยังไม่ได้ทดลองฟังนะครับ
+        </div>
+        <button class="ct-btn ct-small ct-ghost" id="ct-next">เริ่มผู้เข้าร่วมคนถัดไป (สำหรับผู้วิจัย)</button>
+      </div>`);
+    const status = document.getElementById("ct-status");
+    flush().then(r => {
+      if (r.ok) { status.className = "ct-ok"; status.textContent = "ส่งข้อมูลเรียบร้อย ปิดหน้านี้ได้เลย"; }
+      else if (r.reason === "no-endpoint") { status.className = "ct-err"; status.textContent = "ยังไม่ได้ตั้งค่าปลายทาง Google Sheet ข้อมูลถูกเก็บไว้ในเครื่องนี้ (ผู้วิจัยดูได้ที่ ?admin=1)"; }
+      else { status.className = "ct-err"; status.textContent = `ส่งไม่สำเร็จ ${r.left} รายการ ข้อมูลยังเก็บไว้ในเครื่องนี้ ระบบจะลองส่งใหม่ครั้งถัดไป`; }
+    });
+    document.getElementById("ct-next").addEventListener("click", () => {
+      if (!confirm("ล้างหน้าจอนี้และเริ่มผู้เข้าร่วมคนถัดไป?")) return;
+      try { localStorage.removeItem(SKEY); } catch {}
+      const u = new URL(location.href); u.searchParams.delete("demo"); u.searchParams.delete("p");
+      location.replace(u.href);
+    });
+  }
+
+  // ---------- Researcher page: ?admin=1 ----------
+  function renderAdmin() {
+    const backup = store.get(BKEY, []);
+    const out = store.get(QKEY, []);
+    const on = backup.filter(r => r.group === "on").length;
+    mountPage(`
+      <div class="ct-card ct-admin">
+        <h1>ข้อมูลในเครื่องนี้</h1>
+        <p class="ct-muted">ปลายทาง: ${ENDPOINT ? esc(ENDPOINT.slice(0, 60)) + "…" : "<span class='ct-err'>ยังไม่ได้ตั้งค่า</span>"}</p>
+        <p>ทั้งหมด <b>${backup.length}</b> session (ON ${on} · OFF ${backup.length - on}) · รอส่ง <b>${out.length}</b></p>
+        <table><tr><th>เวลา</th><th>กลุ่ม</th><th>รหัส</th><th>ยอด</th><th>เกิน (฿)</th></tr>
+          ${backup.slice(-15).reverse().map(r => `<tr><td>${esc((r.ended_at || "").slice(5, 16).replace("T", " "))}</td><td>${r.group}</td><td>${esc(r.participant || "–")}</td><td>${r.subtotal}</td><td>${r.over_baht}</td></tr>`).join("")}
+        </table>
+        <button class="ct-btn ct-small" id="ct-send"${out.length ? "" : " disabled"}>ส่งรายการที่ค้างอีกครั้ง</button>
+        <button class="ct-btn ct-small ct-ghost" id="ct-dl">ดาวน์โหลดทั้งหมด (JSON)</button>
+        <p class="ct-muted" id="ct-amsg"></p>
+      </div>`);
+    document.getElementById("ct-send").addEventListener("click", () => flush().then(r => {
+      document.getElementById("ct-amsg").textContent = r.ok ? "ส่งแล้ว" : "ยังส่งไม่ได้";
+      setTimeout(renderAdmin, 800);
+    }));
+    document.getElementById("ct-dl").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(backup, null, 1)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "choicetrap-sessions-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+    });
+  }
+
+  // ---------- Route ----------
+  if (params.has("admin")) renderAdmin();
+  else if (!s || !s.phase) renderStart();
+  else if (s.phase === "shopping") watchShopping();
+  else if (s.phase === "survey") renderSurvey();
+  else renderDone();
+})();
+</script>
 <script>(() => {
   "use strict";
+  if (!window.__CT_STUDY || !window.__CT_STUDY.shopping) return;
   const routes = ["/", "/menu", "/cart", "/checkout", "/gadget", "/gadget/cart", "/gadget/p/air", "/gadget/p/pro", "/gadget/p/lite"];
   const requested = new URLSearchParams(window.location.search).get("demo") || "/menu";
   const route = requested.replace(/\/+$/, "") || "/menu";
@@ -660,6 +1130,7 @@
     })();
   }
 
+if (window.__CT_STUDY.group === "off") { /* control group: no companion */ } else
 (function () {
 "use strict";
 // Used inside the demo bundle's private scope; never installs a global chrome shim.
