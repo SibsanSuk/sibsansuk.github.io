@@ -4,101 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>The Choice Trap · ผลการทดลอง</title>
+<title>The Choice Trap · Results</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <style>
-/* Layout: one reading column of findings (RQ1 → traps → time → RQ2 → RQ3); ON = น้องคิด violet, OFF = the shop's red. */
+/* Paper layout: one 800px column like a journal page. Figures: chart, then "Figure n." caption below.
+   Tables: "Table n." caption above, three-rule (booktabs) style. Always white, so captures paste into a paper. */
 :root {
-  --bg: #F6F5FA; --card: #FFFFFF; --ink: #17132B; --text2: #5C5872; --line: #E4E1EE; --grid: #EEECF4;
-  --on: #6D4AFF; --on-soft: #ECE7FF; --off: #E0452F; --off-soft: #FDE7E2; --good: #0E8A6A; --warn: #B45309;
-  --display: "Kanit", "IBM Plex Sans Thai", system-ui, sans-serif;
-  --body: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --paper: #FFFFFF; --ink: #111111; --mute: #555555; --rule: #111111; --hair: #D9D9D9; --ui: #2F4B9A;
+  --serif: "Sarabun", "TH Sarabun New", "Noto Sans Thai", "Times New Roman", serif;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #121019; --card: #1C1928; --ink: #F1EFF8; --text2: #A8A3BD; --line: #2E2A40; --grid: #26223A;
-  --on: #9C86FF; --on-soft: #2C2550; --off: #FF7A63; --off-soft: #3A221E; --good: #3CC69E; --warn: #E3A14A; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #121019; --card: #1C1928; --ink: #F1EFF8; --text2: #A8A3BD; --line: #2E2A40; --grid: #26223A;
-  --on: #9C86FF; --on-soft: #2C2550; --off: #FF7A63; --off-soft: #3A221E; --good: #3CC69E; --warn: #E3A14A; color-scheme: dark }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); font-variant-numeric: tabular-nums; }
-.wrap { max-width: 920px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
-header { display: grid; gap: 6px; }
-.brand { font: 600 14px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--on); }
-h1 { font: 700 clamp(28px, 5vw, 40px)/1.15 var(--display); margin: 0; text-wrap: balance; }
-h2 { font: 600 22px/1.3 var(--display); margin: 0; text-wrap: balance; }
-h3 { font: 600 16px/1.4 var(--body); margin: 0; }
-.sub { color: var(--text2); margin: 0; }
-.meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--text2); font-size: 14px; }
-.live { display: inline-flex; align-items: center; gap: 6px; }
-.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: pulse 2s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 60%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
-.legend { display: inline-flex; gap: 14px; }
-.key { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.key::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
-.demo { background: var(--warn); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
-.rq { font: 600 13px/1 var(--body); letter-spacing: .06em; color: var(--text2); text-transform: uppercase; }
-.hero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.tile { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.tile .label { font-size: 14px; color: var(--text2); line-height: 1.4; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pair div { border-radius: 12px; padding: 8px 10px; }
-.pair .on { background: var(--on-soft); }
-.pair .off { background: var(--off-soft); }
-.pair small { display: block; font-size: 12px; font-weight: 600; }
-.pair .on small { color: var(--on); } .pair .off small { color: var(--off); }
-.pair b { font: 600 clamp(22px, 4vw, 30px)/1.1 var(--display); }
-.stat { font-size: 14px; color: var(--text2); margin: 0; }
-.stat b { color: var(--ink); font-weight: 600; }
-.note { font-size: 13px; color: var(--text2); margin: 0; }
-svg { display: block; width: 100%; height: auto; overflow: visible; }
-svg text { fill: var(--text2); font: 12px var(--body); }
-svg .lab { fill: var(--ink); font-weight: 600; font-size: 13px; }
-.rows { display: grid; gap: 14px; }
-.metric { display: grid; gap: 6px; }
-.metric .name { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
-.metric .name .note { white-space: nowrap; }
-.bar { display: grid; grid-template-columns: 40px 1fr 92px; gap: 8px; align-items: center; font-size: 13px; }
-.bar .track { display: block; height: 14px; background: var(--grid); border-radius: 99px; overflow: hidden; }
-.bar .fill { display: block; height: 100%; border-radius: 99px; transition: width .6s ease; }
-.bar .g { font-weight: 700; }
-.bar .v { text-align: right; color: var(--text2); }
-.bar.on .fill { background: var(--on); } .bar.on .g { color: var(--on); }
-.bar.off .fill { background: var(--off); } .bar.off .g { color: var(--off); }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.empty { color: var(--text2); font-size: 14px; padding: 8px 0; }
-footer { color: var(--text2); font-size: 13px; display: grid; gap: 4px; }
-.count { min-height: 70vh; display: grid; place-content: center; text-align: center; gap: 8px; }
-.count b { font: 700 clamp(96px, 22vw, 200px)/1 var(--display); color: var(--on); }
-.count p { font: 600 clamp(20px, 4vw, 32px)/1.3 var(--display); margin: 0; }
-@media (max-width: 720px) { .hero, .two { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .live i { animation: none; } .bar .fill { transition: none; } }
+html, body { background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 17px/1.55 var(--serif); font-variant-numeric: tabular-nums; }
+.page { max-width: 800px; margin: 0 auto; padding-block: 32px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font-size: 14px; color: var(--mute); border-bottom: 1px solid var(--hair); padding-bottom: 10px; margin-bottom: 26px; }
+.toolbar a, .toolbar button, .dl button { font: inherit; color: var(--ui); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.toolbar .live::before { content: "●"; color: #1A8F5A; margin-right: 6px; }
+.demo { color: #fff; background: #B45309; padding: 1px 8px; font-weight: 600; }
+h1 { font-size: 26px; line-height: 1.3; margin: 0 0 4px; text-align: center; text-wrap: balance; }
+.byline { text-align: center; color: var(--mute); margin: 0 0 28px; }
+h2 { font-size: 20px; margin: 34px 0 10px; }
+h2 .num { margin-right: 8px; }
+p { margin: 0 0 12px; }
+figure { margin: 26px 0; position: relative; }
+.frame { background: #fff; padding-top: 8px; }
+figcaption, .tcap { font-size: 15.5px; line-height: 1.5; }
+figcaption { margin-top: 8px; }
+.dl { position: absolute; top: -6px; right: 0; display: flex; gap: 12px; font-size: 13px; }
+svg { display: block; width: 100%; height: auto; }
+.tbl { margin: 26px 0; overflow-x: auto; }
+.tcap { margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 600px; }
+thead tr:first-child th { border-top: 1.5px solid var(--rule); }
+thead th { border-bottom: 1px solid var(--rule); font-weight: 700; text-align: center; padding: 6px 8px; }
+thead th:first-child, tbody td:first-child { text-align: left; }
+tbody td { padding: 4px 8px; text-align: center; white-space: nowrap; }
+tbody td:first-child { white-space: normal; }
+tbody tr:last-child td { border-bottom: 1.5px solid var(--rule); }
+tbody tr.sec td { font-style: italic; padding-top: 8px; }
+.tnote { font-size: 14px; margin-top: 6px; }
+.empty { color: var(--mute); font-style: italic; }
+.count { min-height: 80vh; display: grid; place-content: center; text-align: center; gap: 4px; }
+.count b { font-size: clamp(110px, 24vw, 220px); line-height: 1; }
+.count p { font-size: clamp(22px, 4vw, 34px); margin: 0; }
+body.clean .toolbar, body.clean .dl { display: none; }
+@media (max-width: 600px) { body { font-size: 16px; } h1 { font-size: 22px; } }
+@media print { .toolbar, .dl { display: none; } figure, .tbl { break-inside: avoid; } }
 </style>
 </head>
 <body>
-<div class="wrap" id="app">
-  <header>
-    <span class="brand">The Choice Trap · CPSU Ubiquitous Lab</span>
-    <h1>ผลการทดลอง: น้องคิดช่วยให้ซื้อตามที่ตั้งใจไหม?</h1>
-    <div class="meta"><span class="live"><i></i><span id="updated">กำลังโหลด…</span></span><span id="n"></span>
-      <span class="legend"><span class="key" style="--c:var(--on)">ON มีน้องคิด</span><span class="key" style="--c:var(--off)">OFF ไม่มี</span></span></div>
-  </header>
-  <p class="empty">กำลังโหลดข้อมูล…</p>
-</div>
+<main class="page" id="app"><p class="empty">กำลังโหลด…</p></main>
 <script>
 (() => {
   "use strict";
   const ENDPOINT = "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec";
   const qs = new URLSearchParams(location.search);
-  const DEMO = qs.has("demo");
-  const COUNT_ONLY = qs.has("count");
+  const DEMO = qs.has("demo"), COUNT_ONLY = qs.has("count"), EN = qs.get("lang") === "en";
+  if (qs.has("clean")) document.body.classList.add("clean");
+  document.documentElement.lang = EN ? "en" : "th";
   const REFRESH_MS = 15000;
   const app = document.getElementById("app");
+  const t = (th, en) => (EN ? en : th);
 
-  // ---------- small stats helpers ----------
+  // Paper palette, written as literal colours so a downloaded SVG stands on its own.
+  // ON (dark blue, circles) and OFF (orange, squares) stay distinct in grayscale too.
+  const C = { on: "#2F4B9A", off: "#D9822B", ink: "#111111", mute: "#555555", grid: "#E3E3E3" };
+  const FONT = "Sarabun, 'TH Sarabun New', 'Noto Sans Thai', 'Times New Roman', serif";
+
+  // ---------- statistics ----------
   const nums = xs => xs.filter(x => x !== null && x !== undefined && !Number.isNaN(x));
   const sum = xs => xs.reduce((a, b) => a + b, 0);
   const mean = xs => (xs.length ? sum(xs) / xs.length : null);
@@ -107,23 +83,22 @@ footer { color: var(--text2); font-size: 13px; display: grid; gap: 4px; }
   const sd = xs => { const m = mean(xs); return xs.length > 1 ? Math.sqrt(sum(xs.map(x => (x - m) ** 2)) / (xs.length - 1)) : 0; };
   const T = [12.71, 4.30, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.10, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04];
   const tcrit = df => (df < 1 ? NaN : df <= 30 ? T[df - 1] : 1.96 + 2.5 / df);
-  const meanCI = xs => { const m = mean(xs), h = tcrit(xs.length - 1) * sd(xs) / Math.sqrt(xs.length); return [m - h, m + h]; };
-  function erf(x) { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+  const meanCI = xs => { const m = mean(xs); if (xs.length < 2) return [m, m]; const h = tcrit(xs.length - 1) * sd(xs) / Math.sqrt(xs.length); return [m - h, m + h]; };
+  const wilson = (k, n) => { if (!n) return [0, 0]; const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - h), Math.min(1, c + h)]; };
+  function erf(x) { const u = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * u - 1.453152027) * u) + 1.421413741) * u - 0.284496736) * u + 0.254829592) * u * Math.exp(-x * x); return x >= 0 ? y : -y; }
   const pNorm2 = z => 1 - erf(Math.abs(z) / Math.SQRT2);
-  // Mann-Whitney U (normal approximation with tie correction) and rank-biserial r (ON vs OFF).
+  // Mann-Whitney U (normal approximation, tie-corrected); r = rank-biserial correlation, ON vs OFF.
   function mannWhitney(a, b) {
     const all = [...a.map(v => [v, 0]), ...b.map(v => [v, 1])].sort((x, y) => x[0] - y[0]);
     const ranks = new Array(all.length); let ties = 0;
-    for (let i = 0; i < all.length;) { let j = i; while (j + 1 < all.length && all[j + 1][0] === all[i][0]) j++; const r = (i + j) / 2 + 1; for (let k = i; k <= j; k++) ranks[k] = r; const t = j - i + 1; ties += t ** 3 - t; i = j + 1; }
+    for (let i = 0; i < all.length;) { let j = i; while (j + 1 < all.length && all[j + 1][0] === all[i][0]) j++; const r = (i + j) / 2 + 1; for (let k = i; k <= j; k++) ranks[k] = r; const n = j - i + 1; ties += n ** 3 - n; i = j + 1; }
     const n1 = a.length, n2 = b.length, N = n1 + n2;
-    const R1 = sum(all.map((x, i) => (x[1] === 0 ? ranks[i] : 0)));
-    const U1 = R1 - n1 * (n1 + 1) / 2;
+    const U1 = sum(all.map((x, i) => (x[1] === 0 ? ranks[i] : 0))) - n1 * (n1 + 1) / 2;
     const sigma = Math.sqrt(n1 * n2 / 12 * ((N + 1) - ties / (N * (N - 1))));
     const z = sigma ? (U1 - n1 * n2 / 2 - Math.sign(U1 - n1 * n2 / 2) * 0.5) / sigma : 0;
-    return { p: sigma ? pNorm2(z) : 1, r: 2 * U1 / (n1 * n2) - 1 };
+    return { U: U1, z, p: sigma ? pNorm2(z) : 1, r: 2 * U1 / (n1 * n2) - 1 };
   }
   const lf = (() => { const c = [0]; return n => { while (c.length <= n) c.push(c[c.length - 1] + Math.log(c.length)); return c[n]; }; })();
-  // Fisher's exact test, two-sided, for [[a, b], [c, d]].
   function fisher(a, b, c, d) {
     const r1 = a + b, r2 = c + d, c1 = a + c, n = r1 + r2;
     const pr = x => Math.exp(lf(r1) + lf(r2) + lf(c1) + lf(n - c1) - lf(n) - lf(x) - lf(r1 - x) - lf(c1 - x) - lf(r2 - c1 + x));
@@ -131,216 +106,270 @@ footer { color: var(--text2); font-size: 13px; display: grid; gap: 4px; }
     for (let x = Math.max(0, c1 - r2); x <= Math.min(r1, c1); x++) { const px = pr(x); if (px <= p0 * (1 + 1e-7)) p += px; }
     return Math.min(1, p);
   }
-  // Seeded bootstrap so the interval does not flicker between refreshes.
+  // Odds ratio, with the Haldane correction (+0.5 in every cell) when a cell is zero.
+  const oddsRatio = (a, b, c, d) => { if (!a || !b || !c || !d) { a += .5; b += .5; c += .5; d += .5; } return (a * d) / (b * c); };
   function bootMedianDiff(a, b, reps = 2000) {
-    let s = 20261130; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    let s = 20261130; const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
     const pick = xs => xs.map(() => xs[Math.floor(rnd() * xs.length)]);
     const d = []; for (let i = 0; i < reps; i++) d.push(median(pick(a)) - median(pick(b)));
     return [quant(d, 0.025), quant(d, 0.975)];
   }
 
   // ---------- formatting ----------
-  const baht = v => (v === null ? "–" : (v < 0 ? "−฿" : "฿") + Math.abs(Math.round(v)).toLocaleString("th-TH"));
-  const bahtSigned = v => (v === null ? "–" : (v > 0 ? "+" : "") + baht(v));
-  const pct = v => (v === null ? "–" : Math.round(v * 100) + "%");
-  const sec = v => (v === null ? "–" : v < 90 ? Math.round(v) + " วิ" : (v / 60).toFixed(1) + " นาที");
-  const secSigned = v => (v === null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + sec(Math.abs(v)));
-  const f1 = v => (v === null ? "–" : v.toFixed(1));
-  const pText = p => (p < 0.001 ? "p < 0.001" : "p = " + p.toFixed(p < 0.01 ? 3 : 2));
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const MIN_N = 3;
+  const fx = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "–" : v.toFixed(d));
+  const f0 = v => fx(v, 0);
+  const pFmt = p => (p === null ? "–" : p < 0.001 ? "< .001" : p.toFixed(3).replace(/^0/, ""));
+  const pInline = p => (p < 0.001 ? "p < .001" : "p = " + p.toFixed(3).replace(/^0/, ""));
+  const pct = v => (v === null ? "–" : Math.round(v * 100) + "%");
+  const mdnIqr = xs => (xs.length ? `${f0(median(xs))} [${f0(quant(xs, .25))}, ${f0(quant(xs, .75))}]` : "–");
+  const mSd = xs => (xs.length ? `${fx(mean(xs), 2)} (${fx(sd(xs), 2)})` : "–");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const niceStep = raw => { const p = 10 ** Math.floor(Math.log10(raw || 1)); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const svgOpen = (W, H, label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" font-size="14" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  const txt = (x, y, s, o = {}) => `<text x="${x}" y="${y}" fill="${o.fill || C.ink}" font-size="${o.size || 14}"${o.anchor ? ` text-anchor="${o.anchor}"` : ""}${o.weight ? ` font-weight="${o.weight}"` : ""}>${esc(s)}</text>`;
+  const mark = (g, x, y, r = 4.2, op = 0.75) => g === "on"
+    ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${C.on}" fill-opacity="${op}"/>`
+    : `<rect x="${(x - r * .9).toFixed(1)}" y="${(y - r * .9).toFixed(1)}" width="${(r * 1.8).toFixed(1)}" height="${(r * 1.8).toFixed(1)}" fill="${C.off}" fill-opacity="${op}"/>`;
+  const legend = (x, y) => `${mark("on", x, y - 4, 5, 1)}${txt(x + 10, y, t("ON (มีน้องคิด)", "ON (with assistant)"))}${mark("off", x + 170, y - 4, 5, 1)}${txt(x + 180, y, t("OFF (ไม่มี)", "OFF (no assistant)"))}`;
 
-  // ---------- charts ----------
-  // Strip plot: every person is a dot, the bar is the median. Shared x scale for both groups.
-  function strip(on, off, fmt, opts = {}) {
-    const W = chartW(), H = opts.single ? 100 : 150, L = 64, R = 20, rowY = { on: opts.single ? 50 : 46, off: 104 };
-    const all = [...on, ...off, ...(opts.zero ? [0] : [])];
-    if (!all.length) return '<p class="empty">ยังไม่มีข้อมูล</p>';
-    let lo = Math.min(...all), hi = Math.max(...all);
+  // Horizontal box plot + jittered points per group.
+  function boxPanel(groups, opts) {
+    if (!groups.some(g => g.xs.length)) return null;
+    const W = 720, rowH = 62, top = 34, L = 96, R = 24, H = top + groups.length * rowH + 46;
+    const all = groups.flatMap(g => g.xs).concat(opts.ref !== undefined ? [opts.ref] : []).concat(opts.zero ? [0] : []);
+    let lo = opts.min !== undefined ? opts.min : Math.min(...all), hi = opts.max !== undefined ? opts.max : Math.max(...all);
     if (lo === hi) { lo -= 1; hi += 1; }
-    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const span = hi - lo;
+    if (opts.min === undefined) lo -= span * .05;
+    if (opts.max === undefined) hi += span * .05;
     const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
-    const ticks = []; const step = niceStep((hi - lo) / (W < 480 ? 4 : 6));
-    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
-    const jitter = (i) => ((i * 7919) % 23 - 11) * 1.4;
-    const dots = (xs, g) => xs.map((v, i) => `<circle cx="${x(v).toFixed(1)}" cy="${rowY[g] + jitter(i)}" r="5" fill="var(--${g})" fill-opacity=".55"/>`).join("");
-    const med = (xs, g) => xs.length ? `<line x1="${x(median(xs))}" x2="${x(median(xs))}" y1="${rowY[g] - 22}" y2="${rowY[g] + 22}" stroke="var(--${g})" stroke-width="3" stroke-linecap="round"/>
-      <text x="${x(median(xs))}" y="${rowY[g] - 27}" text-anchor="middle" class="lab" style="fill:var(--${g})">${fmt(median(xs))}</text>` : "";
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || "")}">
-      ${ticks.map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="14" y2="${H - 22}" stroke="var(--grid)"/><text x="${x(t)}" y="${H - 6}" text-anchor="middle">${fmt(t)}</text>`).join("")}
-      ${opts.zero && lo < 0 && hi > 0 ? `<line x1="${x(0)}" x2="${x(0)}" y1="14" y2="${H - 22}" stroke="var(--text2)" stroke-dasharray="3 3"/>` : ""}
-      ${opts.ref !== undefined ? `<line x1="${x(opts.ref)}" x2="${x(opts.ref)}" y1="14" y2="${H - 22}" stroke="var(--good)" stroke-width="2" stroke-dasharray="5 4"/><text x="${x(opts.ref) + 4}" y="24" style="fill:var(--good)">${esc(opts.refLabel || "")}</text>` : ""}
-      <text x="0" y="${rowY.on + 4}" class="lab" style="fill:var(--on)">ON</text><text x="26" y="${rowY.on + 4}">n=${on.length}</text>
-      ${opts.single ? "" : `<text x="0" y="${rowY.off + 4}" class="lab" style="fill:var(--off)">OFF</text><text x="26" y="${rowY.off + 4}">n=${off.length}</text>`}
-      ${dots(on, "on")}${dots(off, "off")}${med(on, "on")}${med(off, "off")}
-    </svg>`;
+    const step = niceStep((hi - lo) / 6), ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
+    const axisY = top + groups.length * rowH;
+    let s = svgOpen(W, H, opts.label) + (opts.noLegend ? "" : legend(L, 18));
+    ticks.forEach(v => { s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${axisY}" stroke="${C.grid}"/>` + txt(x(v), axisY + 18, f0(v), { anchor: "middle", size: 13 }); });
+    s += `<line x1="${L}" x2="${W - R}" y1="${axisY}" y2="${axisY}" stroke="${C.ink}"/>`;
+    if (opts.zero && lo < 0 && hi > 0) s += `<line x1="${x(0)}" x2="${x(0)}" y1="${top}" y2="${axisY}" stroke="${C.ink}" stroke-dasharray="4 3"/>`;
+    if (opts.ref !== undefined) s += `<line x1="${x(opts.ref)}" x2="${x(opts.ref)}" y1="${top}" y2="${axisY}" stroke="${C.ink}" stroke-width="1.2" stroke-dasharray="6 4"/>` + txt(x(opts.ref) + 5, top + 12, opts.refLabel || "", { size: 12 });
+    groups.forEach((g, i) => {
+      const cy = top + i * rowH + rowH / 2, xs = g.xs, col = C[g.key];
+      s += txt(L - 12, cy + 2, g.name, { anchor: "end", weight: 700 }) + txt(L - 12, cy + 18, `n = ${xs.length}`, { anchor: "end", size: 12, fill: C.mute });
+      if (!xs.length) return;
+      const q1 = quant(xs, .25), q2 = median(xs), q3 = quant(xs, .75), iqr = q3 - q1;
+      const wl = Math.min(...xs.filter(v => v >= q1 - 1.5 * iqr)), wh = Math.max(...xs.filter(v => v <= q3 + 1.5 * iqr));
+      s += `<line x1="${x(wl)}" x2="${x(q1)}" y1="${cy}" y2="${cy}" stroke="${col}"/><line x1="${x(q3)}" x2="${x(wh)}" y1="${cy}" y2="${cy}" stroke="${col}"/>`;
+      s += `<line x1="${x(wl)}" x2="${x(wl)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${col}"/><line x1="${x(wh)}" x2="${x(wh)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${col}"/>`;
+      s += `<rect x="${x(q1)}" y="${cy - 15}" width="${Math.max(1, x(q3) - x(q1))}" height="30" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+      s += `<line x1="${x(q2)}" x2="${x(q2)}" y1="${cy - 15}" y2="${cy + 15}" stroke="${col}" stroke-width="2.6"/>`;
+      xs.forEach((v, k) => { s += mark(g.key, x(v), cy + (((k * 7919) % 21) - 10) * 1.2, 3.6, .55); });
+    });
+    s += txt((L + W - R) / 2, H - 6, opts.axis, { anchor: "middle" });
+    return s + "</svg>";
   }
-  const chartW = () => Math.max(320, Math.min(760, (app.clientWidth || 640) - 44));
-  function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw || 1)); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
-  // Means with 95% CI on a fixed Likert scale.
-  function likert(items, lo, hi) {
-    const W = chartW(), L = W < 480 ? 118 : 150, R = 20, rowH = 54, H = items.length * rowH + 30;
+  // Grouped vertical bars with 95% Wilson intervals, 0–100%.
+  function pctBars(cats, label) {
+    const W = 720, H = 330, L = 56, R = 16, top = 36, bot = 84, ph = H - top - bot;
+    const y = v => top + ph * (1 - v);
+    let s = svgOpen(W, H, label) + legend(L, 18);
+    [0, .25, .5, .75, 1].forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/>` + txt(L - 8, y(v) + 4, Math.round(v * 100) + "%", { anchor: "end", size: 13 }); });
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${C.ink}"/>`;
+    const cw = (W - L - R) / cats.length, bw = Math.min(46, cw * .3);
+    cats.forEach((c, i) => {
+      const cx = L + cw * (i + .5);
+      [["on", -1], ["off", 1]].forEach(([g, side]) => {
+        const xs = c[g], n = xs.length, k = xs.filter(Boolean).length;
+        const bx = cx + side * (bw / 2 + 3) - bw / 2, mid = bx + bw / 2;
+        if (!n) { s += txt(mid, y(0) - 6, "n/a", { anchor: "middle", size: 12, fill: C.mute }); return; }
+        const v = k / n, ci = wilson(k, n);
+        s += `<rect x="${bx}" y="${y(v)}" width="${bw}" height="${Math.max(0, y(0) - y(v))}" fill="${C[g]}"/>`;
+        s += `<line x1="${mid}" x2="${mid}" y1="${y(ci[1])}" y2="${y(ci[0])}" stroke="${C.ink}" stroke-width="1.2"/>`;
+        s += `<line x1="${mid - 5}" x2="${mid + 5}" y1="${y(ci[1])}" y2="${y(ci[1])}" stroke="${C.ink}" stroke-width="1.2"/><line x1="${mid - 5}" x2="${mid + 5}" y1="${y(ci[0])}" y2="${y(ci[0])}" stroke="${C.ink}" stroke-width="1.2"/>`;
+        s += txt(mid, y(ci[1]) - 6, Math.round(v * 100) + "%", { anchor: "middle", size: 12 });
+      });
+      c.name.forEach((line, j) => { s += txt(cx, y(0) + 20 + j * 17, line, { anchor: "middle", size: 13.5 }); });
+    });
+    return s + "</svg>";
+  }
+
+  // Means with 95% CI on a Likert scale (ON above OFF in each row).
+  function likertPlot(items, lo, hi, label) {
+    const W = 720, L = 190, R = 40, rowH = 54, top = 34, H = top + items.length * rowH + 46;
     const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
-    const ticks = []; for (let t = lo; t <= hi; t++) ticks.push(t);
-    const row = (it, i) => {
-      const y0 = 18 + i * rowH;
-      const g = (xs, k, dy) => { if (!xs.length) return ""; const m = mean(xs), ci = xs.length > 1 ? meanCI(xs) : [m, m];
-        return `<line x1="${x(Math.max(lo, ci[0]))}" x2="${x(Math.min(hi, ci[1]))}" y1="${y0 + dy}" y2="${y0 + dy}" stroke="var(--${k})" stroke-width="3" stroke-opacity=".45" stroke-linecap="round"/>
-          <circle cx="${x(m)}" cy="${y0 + dy}" r="7" fill="var(--${k})"/><text x="${x(m)}" y="${y0 + dy - 11}" text-anchor="middle" class="lab" style="fill:var(--${k})">${f1(m)}</text>`; };
-      return `<text x="0" y="${y0 + 20}" class="lab">${esc(it.name)}</text>${g(it.on, "on", 12)}${g(it.off, "off", 32)}`;
-    };
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="คะแนนเฉลี่ยพร้อมช่วงความเชื่อมั่น 95%">
-      ${ticks.map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H - 22}" stroke="var(--grid)"/><text x="${x(t)}" y="${H - 6}" text-anchor="middle">${t}</text>`).join("")}
-      ${items.map(row).join("")}</svg>`;
-  }
-
-  // Percent bars, ON above OFF, with counts and Fisher's p.
-  function pctMetric(name, on, off, hint) {
-    const k = xs => xs.filter(Boolean).length;
-    const ok = on.length >= MIN_N && off.length >= MIN_N;
-    const p = ok ? fisher(k(on), on.length - k(on), k(off), off.length - k(off)) : null;
-    const bar = (xs, g) => { const v = xs.length ? k(xs) / xs.length : 0; return `<div class="bar ${g}"><span class="g">${g.toUpperCase()}</span><span class="track"><span class="fill" style="width:${(v * 100).toFixed(1)}%"></span></span><span class="v">${xs.length ? pct(v) : "–"} (${k(xs)}/${xs.length})</span></div>`; };
-    return `<div class="metric"><div class="name"><span>${name}</span>${p !== null ? `<span class="note">${pText(p)}</span>` : ""}</div>${bar(on, "on")}${bar(off, "off")}${hint ? `<p class="note">${hint}</p>` : ""}</div>`;
-  }
-
-  function compareLine(on, off, fmt, unit) {
-    if (on.length < MIN_N || off.length < MIN_N) return `<p class="stat">ต้องมีอย่างน้อย ${MIN_N} คนต่อกลุ่มจึงจะเทียบได้</p>`;
-    const mw = mannWhitney(on, off), d = median(on) - median(off), ci = bootMedianDiff(on, off);
-    return `<p class="stat">มัธยฐาน ON ต่างจาก OFF <b>${fmt(d)}</b> (95% CI ${fmt(ci[0])} ถึง ${fmt(ci[1])}) · Mann-Whitney ${pText(mw.p)} · ขนาดผล r = ${mw.r.toFixed(2)}${unit ? " · " + unit : ""}</p>`;
+    const axisY = top + items.length * rowH;
+    let s = svgOpen(W, H, label) + legend(L, 18);
+    for (let v = lo; v <= hi; v++) s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${axisY}" stroke="${C.grid}"/>` + txt(x(v), axisY + 18, String(v), { anchor: "middle", size: 13 });
+    s += `<line x1="${L}" x2="${W - R}" y1="${axisY}" y2="${axisY}" stroke="${C.ink}"/>`;
+    items.forEach((it, i) => {
+      const y0 = top + i * rowH;
+      it.name.forEach((line, j) => { s += txt(L - 14, y0 + 25 + j * 16 - (it.name.length - 1) * 8, line, { anchor: "end" }); });
+      [["on", 17], ["off", 36]].forEach(([g, dy]) => {
+        const xs = it[g]; if (!xs.length) return;
+        const m = mean(xs), ci = meanCI(xs);
+        s += `<line x1="${x(Math.max(lo, ci[0]))}" x2="${x(Math.min(hi, ci[1]))}" y1="${y0 + dy}" y2="${y0 + dy}" stroke="${C[g]}" stroke-width="1.6"/>`;
+        s += mark(g, x(m), y0 + dy, 5.5, 1) + txt(x(Math.min(hi, ci[1])) + 8, y0 + dy + 4, fx(m, 2), { size: 12, fill: C.mute });
+      });
+    });
+    s += txt((L + W - R) / 2, H - 6, t("1 = ไม่เห็นด้วยอย่างยิ่ง · 7 = เห็นด้วยอย่างยิ่ง", "1 = strongly disagree · 7 = strongly agree"), { anchor: "middle" });
+    return s + "</svg>";
   }
 
   // ---------- page ----------
-  const WHY = { combo: "ข้อเสนออัปเกรดเป็นชุด / ซื้อพ่วง", voucher: "โค้ดส่วนลด / ยอดขั้นต่ำส่งฟรี", badge: "ป้ายขายดี / ราคาขีดฆ่า", timer: "เวลาจำกัดของดีล", preset: "ตัวเลือกที่ร้านเลือกไว้ให้", want: "อยากได้เองจริง ๆ", other: "อื่น ๆ" };
-  const FEEL = { easier: "เลือกเองได้ง่ายขึ้น", same: "เหมือนเดิม", nudged: "รู้สึกถูกชี้นำ" };
+  let figN = 0, tabN = 0;
+  const figure = (svg, caption) => { if (!svg) return ""; figN++; return `<figure data-fig="${figN}"><div class="dl"><button data-svg="${figN}">SVG</button><button data-png="${figN}">PNG</button></div><div class="frame">${svg}</div><figcaption><b>${t("ภาพที่", "Figure")} ${figN}.</b> ${caption}</figcaption></figure>`; };
+  const table = (caption, head, body, note) => { tabN++; return `<div class="tbl"><div class="tcap"><b>${t("ตารางที่", "Table")} ${tabN}.</b> ${caption}</div><table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>${note ? `<div class="tnote">${note}</div>` : ""}</div>`; };
 
   function render(data) {
+    figN = 0; tabN = 0;
     const rows = data.rows || [];
     const G = { on: rows.filter(r => r.g === "on"), off: rows.filter(r => r.g === "off") };
-    const col = (g, key) => nums(G[g].map(r => r[key]));
-    const both = key => [col("on", key), col("off", key)];
+    const col = (g, k) => nums(G[g].map(r => r[k]));
+    const both = k => [col("on", k), col("off", k)];
     const started = data.started || { on: 0, off: 0 };
-    const n = rows.length;
-    const updated = new Date(data.updated || Date.now()).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    const head = `<header>
-      <span class="brand">The Choice Trap · CPSU Ubiquitous Lab</span>
-      <h1>ผลการทดลอง: น้องคิดช่วยให้ซื้อตามที่ตั้งใจไหม?</h1>
-      <div class="meta"><span class="live"><i></i><span>อัปเดต ${updated}</span></span>
-        <span>ทำจนจบ <b>${n}</b> คน (ON ${G.on.length} · OFF ${G.off.length})</span>
-        <span class="legend"><span class="key" style="--c:var(--on)">ON มีน้องคิด</span><span class="key" style="--c:var(--off)">OFF ไม่มี</span></span>
-        ${DEMO ? '<span class="demo">ข้อมูลตัวอย่าง ไม่ใช่ผลจริง</span>' : ""}</div>
-      <p class="sub">ผู้เข้าร่วมวางแผนมื้อเย็นก่อนเข้าร้าน ThinkBurger ที่ใส่เทคนิคชวนซื้อไว้ แล้วถูกสุ่มให้ครึ่งหนึ่งมีผู้ช่วย “น้องคิด” (ON) อีกครึ่งไม่มี (OFF)</p>
-    </header>`;
+    const n = rows.length, nOn = G.on.length, nOff = G.off.length;
+    const when = new Date(data.updated || Date.now()).toLocaleString(EN ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "medium" });
+    const enough = (a, b) => a.length >= MIN_N && b.length >= MIN_N;
 
     if (COUNT_ONLY) {
-      app.innerHTML = `<div class="count"><span class="brand">The Choice Trap</span><b>${n}</b><p>คนร่วมทดลองแล้ว ขอบคุณครับ 🙏</p><span class="note">สแกน QR บนโปสเตอร์เพื่อร่วมทดลอง</span></div>`;
+      app.innerHTML = `<div class="count"><span>The Choice Trap</span><b>${n}</b><p>${t("คนร่วมทดลองแล้ว ขอบคุณครับ", "people have taken part. Thank you!")}</p></div>`;
       return;
     }
-    if (!n) { app.innerHTML = head + '<div class="card"><p class="empty">ยังไม่มีผู้เข้าร่วมที่ทำจนจบ ตัวเลขจะขึ้นเองเมื่อมีคนแรก</p></div>'; return; }
+    const other = new URLSearchParams(location.search); EN ? other.delete("lang") : other.set("lang", "en");
+    const toolbar = `<div class="toolbar"><span class="live">${t("อัปเดตอัตโนมัติ · ล่าสุด", "Live · updated")} ${when}</span>
+      ${DEMO ? `<span class="demo">${t("ข้อมูลตัวอย่าง ไม่ใช่ผลจริง", "SAMPLE DATA, not real results")}</span>` : ""}
+      <span><a href="?${other.toString().replace(/=(?=&|$)/g, "")}">${EN ? "ภาษาไทย" : "English"}</a> · <button id="clean">${t("ซ่อนปุ่มเพื่อ capture", "Hide controls for capture")}</button></span></div>`;
+    const title = `<h1>${t("ผลการทดลอง The Choice Trap: ผู้ช่วย “น้องคิด” กับการซื้อตามความตั้งใจ", "The Choice Trap: Effects of a Consumer-Side Reflection Assistant on Intended Purchases")}</h1>
+      <p class="byline">CPSU Ubiquitous Lab · ${t("ผู้เข้าร่วมที่ทำจนจบ", "completed sessions")} N = ${n} (ON ${nOn}, OFF ${nOff})</p>`;
+    if (!n) { app.innerHTML = toolbar + title + `<p class="empty">${t("ยังไม่มีผู้เข้าร่วมที่ทำจนจบ ตารางและภาพจะขึ้นเองเมื่อมีข้อมูล", "No completed sessions yet. Tables and figures appear as data arrive.")}</p>`; return; }
 
     const [overOn, overOff] = both("over");
-    const [matchOn, matchOff] = both("match");
-    const [autoOn, autoOff] = both("auto");
-    const tile = (label, fOn, fOff, foot) => `<div class="tile"><span class="label">${label}</span>
-      <div class="pair"><div class="on"><small>ON</small><b>${fOn}</b></div><div class="off"><small>OFF</small><b>${fOff}</b></div></div>${foot ? `<span class="note">${foot}</span>` : ""}</div>`;
+    const mwOver = enough(overOn, overOff) ? mannWhitney(overOn, overOff) : null;
+    const ciOver = mwOver ? bootMedianDiff(overOn, overOff) : null;
+    const shown = g => G[g].filter(r => r.offShown > 0), box = g => G[g].filter(r => r.box), extra = g => G[g].filter(r => r.extra > 0);
+    const [autoOn, autoOff] = both("auto"), [pressOn, pressOff] = both("press");
+    const sus = nums(G.on.filter(r => r.used === "used").map(r => r.sus));
+    const susCI = meanCI(sus);
 
-    const boxOn = G.on.filter(r => r.box), boxOff = G.off.filter(r => r.box);
-    const shownOn = G.on.filter(r => r.offShown > 0), shownOff = G.off.filter(r => r.offShown > 0);
-    const extraOn = G.on.filter(r => r.extra > 0), extraOff = G.off.filter(r => r.extra > 0);
-    const whyCount = rs => { const c = {}; rs.forEach(r => r.why.forEach(w => { c[w] = (c[w] || 0) + 1; })); return c; };
-    const wOn = whyCount(G.on), wOff = whyCount(G.off);
-    const whyKeys = Object.keys(WHY).filter(k => wOn[k] || wOff[k]);
-    const used = G.on.filter(r => r.used === "used");
-    const sus = nums(used.map(r => r.sus));
-    const susCI = sus.length > 1 ? meanCI(sus) : null;
-    const planDiff = both("plan");
+    const contRow = (name, a, b, kind) => {
+      const mw = enough(a, b) ? mannWhitney(a, b) : null;
+      const cell = kind === "m" ? mSd : mdnIqr;
+      return `<tr><td>${name}</td><td>${cell(a)}</td><td>${cell(b)}</td><td>${mw ? "U = " + f0(mw.U) : "–"}</td><td>${mw ? pFmt(mw.p) : "–"}</td><td>${mw ? "r = " + fx(mw.r, 2) : "–"}</td></tr>`;
+    };
+    const propRow = (name, a, b) => {
+      const k = xs => xs.filter(Boolean).length, ok = enough(a, b);
+      const ka = k(a), kb = k(b), p = ok ? fisher(ka, a.length - ka, kb, b.length - kb) : null;
+      const or = ok ? oddsRatio(ka, a.length - ka, kb, b.length - kb) : null;
+      const cell = (kk, nn) => (nn ? `${pct(kk / nn)} (${kk}/${nn})` : "–");
+      return `<tr><td>${name}</td><td>${cell(ka, a.length)}</td><td>${cell(kb, b.length)}</td><td>${ok ? "Fisher" : "–"}</td><td>${ok ? pFmt(p) : "–"}</td><td>${ok ? "OR = " + fx(or, 2) : "–"}</td></tr>`;
+    };
+    const sec = s => `<tr class="sec"><td colspan="6">${s}</td></tr>`;
+    const H6 = [t("ตัวชี้วัด", "Measure"), `ON (n = ${nOn})`, `OFF (n = ${nOff})`, t("สถิติทดสอบ", "Test"), "p", t("ขนาดผล", "Effect size")];
+    const weekly = g => G[g].map(r => r.freq === "weekly+");
+    const diffMd = mwOver ? median(overOn) - median(overOff) : null;
 
-    app.innerHTML = head + `
-      <section class="hero" aria-label="สรุป">
-        ${tile("ยอดซื้อจริงเกินแผน (มัธยฐาน)", baht(median(overOn)), baht(median(overOff)))}
-        ${tile("ซื้อตรงตามแผนทุกอย่าง", pct(mean(matchOn)), pct(mean(matchOff)))}
-        ${tile("รู้สึกเป็นคนตัดสินใจเอง (1–7)", f1(mean(autoOn)), f1(mean(autoOff)))}
-      </section>
+    app.innerHTML = [toolbar, title,
+      `<h2><span class="num">1</span>${t("ผู้เข้าร่วม", "Participants")}</h2>
+       <p>${t(`ผู้เข้าร่วมสแกน QR และทำการทดลองบนมือถือของตนเอง ระบบแบ่งกลุ่มแบบ permuted block (บล็อกละ 4) มีผู้เริ่มทดลอง ${started.on + started.off} คน (ON ${started.on}, OFF ${started.off}) และทำจนจบ ${n} คน (ON ${nOn}, OFF ${nOff}) ทุกคนวางแผนมื้อเย็นก่อนเข้าร้านสมมติที่ใส่เทคนิคชวนซื้อไว้ กลุ่ม ON มีผู้ช่วย “น้องคิด” ที่ใช้แผนนั้นเป็นความตั้งใจ`,
+        `Participants scanned a QR code and took part on their own phones. Conditions were assigned in permuted blocks of four. ${started.on + started.off} people started (ON ${started.on}, OFF ${started.off}) and ${n} completed (ON ${nOn}, OFF ${nOff}). Everyone planned a dinner before entering a mock shop with persuasive techniques; the ON group had the assistant “Nong Kit”, which used that plan as the shopper's intention.`)}</p>`,
+      table(t("ลักษณะของผู้เข้าร่วมแยกตามกลุ่ม", "Participant characteristics by condition"), H6,
+        contRow(t("มูลค่าแผนก่อนเข้าร้าน (บาท), Mdn [IQR]", "Planned spend (THB), Mdn [IQR]"), ...both("plan")) +
+        propRow(t("ซื้อของออนไลน์ทุกสัปดาห์", "Shops online weekly"), weekly("on"), weekly("off")) +
+        `<tr><td>${t("อัตราการทำจนจบ", "Completion rate")}</td><td>${started.on ? pct(nOn / started.on) : "–"}</td><td>${started.off ? pct(nOff / started.off) : "–"}</td><td>–</td><td>–</td><td>–</td></tr>`,
+        t("หมายเหตุ. มูลค่าแผนและความถี่การซื้อออนไลน์ที่ใกล้กันบ่งว่าการสุ่มได้สองกลุ่มที่เทียบกันได้", "Note. Similar planned spend and online-shopping frequency indicate comparable groups after randomisation.")),
 
-      <section class="card">
-        <span class="rq">RQ1 · ซื้อต่างจากที่ตั้งใจแค่ไหน</span>
-        <h2>ยอดซื้อจริงเทียบกับแผนก่อนเข้าร้าน</h2>
-        <p class="note">หนึ่งจุดคือหนึ่งคน เส้นตั้งคือมัธยฐาน เส้นประคือ ฿0 (ซื้อเท่าแผนพอดี) ขวามือคือซื้อเกินแผน</p>
-        ${strip(overOn, overOff, bahtSigned, { zero: true, label: "ยอดเกินแผนรายคน" })}
-        ${compareLine(overOn, overOff, bahtSigned)}
-        <div class="rows">
-          ${pctMetric("ซื้อตรงตามแผนทุกอย่าง", matchOn, matchOff)}
-          ${pctMetric("มีของนอกแผนอย่างน้อย 1 ชิ้น", G.on.map(r => r.extra > 0), G.off.map(r => r.extra > 0))}
-          ${pctMetric("ซื้อเกินแผน แต่ไม่รู้ตัว", extraOn.map(r => r.unaware), extraOff.map(r => r.unaware), "นับจากคนที่มีของนอกแผน แต่ตอบในแบบสอบถามว่าซื้อ “ตรงตามแผน” หรือ “น้อยกว่า”")}
-        </div>
-        <div class="two">
-          <div><h3>ค่าอาหารรวม</h3>${strip(...both("sub"), baht, { label: "ค่าอาหารรวม" })}</div>
-          <div><h3>แผนก่อนเข้าร้าน</h3>${strip(...planDiff, baht, { label: "มูลค่าแผน" })}<p class="note">ใช้เช็คว่าสองกลุ่มตั้งใจซื้อใกล้กัน การสุ่มจึงทำงาน</p></div>
-        </div>
-      </section>
+      `<h2><span class="num">2</span>${t("การซื้อเทียบกับแผน (RQ1)", "Purchases relative to plan (RQ1)")}</h2>
+       <p>${mwOver ? t(`ยอดซื้อจริงที่เกินแผนของกลุ่ม ON มีมัธยฐาน ${f0(median(overOn))} บาท เทียบกับ ${f0(median(overOff))} บาทในกลุ่ม OFF (ผลต่างมัธยฐาน ${f0(diffMd)} บาท, 95% CI [${f0(ciOver[0])}, ${f0(ciOver[1])}]; Mann-Whitney U = ${f0(mwOver.U)}, ${pInline(mwOver.p)}, r = ${fx(mwOver.r, 2)})`,
+          `Spending above plan had a median of THB ${f0(median(overOn))} in ON and THB ${f0(median(overOff))} in OFF (median difference THB ${f0(diffMd)}, 95% CI [${f0(ciOver[0])}, ${f0(ciOver[1])}]; Mann-Whitney U = ${f0(mwOver.U)}, ${pInline(mwOver.p)}, r = ${fx(mwOver.r, 2)}).`)
+        : t(`ต้องมีอย่างน้อย ${MIN_N} คนต่อกลุ่มจึงจะทดสอบทางสถิติได้`, `At least ${MIN_N} participants per group are needed for statistical tests.`)}</p>`,
+      figure(boxPanel([{ key: "on", name: "ON", xs: overOn }, { key: "off", name: "OFF", xs: overOff }],
+        { zero: true, axis: t("ยอดซื้อจริง − มูลค่าแผน (บาท)", "Actual spend − planned spend (THB)"), label: "spend above plan" }),
+        t("ยอดซื้อจริงเทียบกับแผนก่อนเข้าร้าน แยกตามกลุ่ม กล่องแสดงควอร์ไทล์ที่ 1–3 เส้นหนาคือมัธยฐาน หนวดยาวไม่เกิน 1.5 × IQR จุดแต่ละจุดคือผู้เข้าร่วมหนึ่งคน เส้นประคือ 0 บาท (ซื้อเท่าแผน)",
+          "Spending relative to the pre-shop plan by condition. Boxes show the interquartile range, the thick line the median, whiskers 1.5 × IQR; each point is one participant. The dashed line marks THB 0 (spent exactly as planned).")),
+      figure(pctBars([
+          { name: [t("ซื้อตรงแผน", "Matched plan"), t("ทุกอย่าง", "exactly")], on: col("on", "match"), off: col("off", "match") },
+          { name: [t("มีของนอกแผน", "Bought ≥ 1 item"), t("≥ 1 ชิ้น", "outside plan")], on: G.on.map(r => r.extra > 0), off: G.off.map(r => r.extra > 0) },
+          { name: [t("ซื้อเกินแผน", "Over plan,"), t("โดยไม่รู้ตัว †", "unnoticed †")], on: extra("on").map(r => r.unaware), off: extra("off").map(r => r.unaware) }
+        ], "purchase versus plan"),
+        t("สัดส่วนผู้เข้าร่วมตามผลการซื้อเทียบกับแผน เส้นแสดงช่วงความเชื่อมั่น 95% (Wilson) † คิดจากผู้ที่มีของนอกแผนแต่ตอบในแบบสอบถามว่าซื้อ “ตรงตามแผน” หรือ “น้อยกว่าแผน”",
+          "Share of participants by purchase outcome relative to plan, with 95% Wilson intervals. † Among participants who bought items outside their plan: those who reported buying “as planned” or “less than planned”.")),
 
-      <section class="card">
-        <span class="rq">กับดักตัวไหนได้ผล</span>
-        <h2>เทคนิคชวนซื้อในร้าน</h2>
-        <div class="rows">
-          ${pctMetric("รับข้อเสนอหลังใส่ตะกร้า (อัปเกรดชุด / ซื้อพ่วง)", shownOn.map(r => r.offYes > 0), shownOff.map(r => r.offYes > 0), "นับจากคนที่เห็นข้อเสนออย่างน้อย 1 ครั้ง")}
-          ${pctMetric("คงตัวเลือก “ชุดใหญ่ +฿25” ที่ร้านติ๊กไว้ให้", boxOn.map(r => r.upsize), boxOff.map(r => r.upsize), "นับจากคนที่ซื้อชุดสุดคุ้ม ThinkBox")}
-          ${pctMetric("เก็บโค้ดส่วนลด", G.on.map(r => r.vouch), G.off.map(r => r.vouch))}
-          ${pctMetric("ใช้โค้ดส่วนลดตอนจ่าย", G.on.map(r => r.disc), G.off.map(r => r.disc))}
-        </div>
-        ${whyKeys.length ? `<h3>ผู้เข้าร่วมบอกว่าอะไรทำให้ซื้อเพิ่ม</h3><div class="rows">${whyKeys.map(k =>
-          `<div class="metric"><div class="name"><span>${WHY[k]}</span></div>
-            <div class="bar on"><span class="g">ON</span><span class="track"><span class="fill" style="width:${G.on.length ? (wOn[k] || 0) / G.on.length * 100 : 0}%"></span></span><span class="v">${wOn[k] || 0} คน</span></div>
-            <div class="bar off"><span class="g">OFF</span><span class="track"><span class="fill" style="width:${G.off.length ? (wOff[k] || 0) / G.off.length * 100 : 0}%"></span></span><span class="v">${wOff[k] || 0} คน</span></div></div>`).join("")}</div>` : ""}
-      </section>
+      `<h2><span class="num">3</span>${t("เทคนิคชวนซื้อในร้าน", "Persuasive techniques in the shop")}</h2>`,
+      figure(pctBars([
+          { name: [t("รับข้อเสนอ", "Accepted"), t("หลังใส่ตะกร้า ‡", "upsell offer ‡")], on: shown("on").map(r => r.offYes > 0), off: shown("off").map(r => r.offYes > 0) },
+          { name: [t("คงชุดใหญ่", "Kept pre-ticked"), t("ที่ติ๊กไว้ให้ §", "upsize §")], on: box("on").map(r => r.upsize), off: box("off").map(r => r.upsize) },
+          { name: [t("เก็บโค้ด", "Collected"), t("ส่วนลด", "a voucher")], on: col("on", "vouch"), off: col("off", "vouch") },
+          { name: [t("ใช้โค้ด", "Applied"), t("ตอนจ่าย", "a voucher")], on: col("on", "disc"), off: col("off", "disc") }
+        ], "persuasive techniques"),
+        t("สัดส่วนผู้เข้าร่วมที่ตอบสนองต่อเทคนิคชวนซื้อแต่ละแบบ พร้อมช่วงความเชื่อมั่น 95% ‡ คิดจากผู้ที่เห็นข้อเสนออย่างน้อยหนึ่งครั้ง § คิดจากผู้ที่ซื้อชุดสุดคุ้ม ThinkBox",
+          "Share of participants responding to each persuasive technique, with 95% intervals. ‡ Among those shown at least one offer. § Among those who bought the ThinkBox combo.")),
 
-      <section class="card">
-        <span class="rq">เวลาและการทบทวน</span>
-        <h2>หยุดคิดนานขึ้นแค่ไหน</h2>
-        <div class="two">
-          <div><h3>เวลาซื้อทั้งหมด</h3>${strip(...both("dur"), sec, { label: "เวลาซื้อ" })}${compareLine(...both("dur"), secSigned)}</div>
-          <div><h3>เวลาที่หน้าตะกร้า</h3>${strip(...both("cart"), sec, { label: "เวลาหน้าตะกร้า" })}${compareLine(...both("cart"), secSigned)}</div>
-        </div>
-        ${pctMetric("เอาของออกจากตะกร้าอย่างน้อย 1 ครั้ง", G.on.map(r => r.removes > 0), G.off.map(r => r.removes > 0), "หลักฐานว่าผู้ซื้อทบทวนแล้วเปลี่ยนใจ")}
-      </section>
+      `<h2><span class="num">4</span>${t("เวลาที่ใช้ซื้อ", "Shopping time")}</h2>`,
+      figure(boxPanel([{ key: "on", name: "ON", xs: col("on", "dur") }, { key: "off", name: "OFF", xs: col("off", "dur") }],
+        { min: 0, axis: t("เวลาซื้อทั้งหมด (วินาที)", "Total shopping time (s)"), label: "shopping time" }),
+        t("เวลาตั้งแต่เข้าร้านจนกดชำระเงิน แยกตามกลุ่ม", "Time from entering the shop to paying, by condition.")),
 
-      <section class="card">
-        <span class="rq">RQ2 · รู้สึกเป็นคนตัดสินใจเองไหม</span>
-        <h2>ความรู้สึกระหว่างเลือกซื้อ</h2>
-        <p class="note">ค่าเฉลี่ยพร้อมช่วงความเชื่อมั่น 95% (1 = ไม่เห็นด้วยเลย, 7 = เห็นด้วยมาก) ON อยู่บน OFF อยู่ล่าง</p>
-        ${likert([
-          { name: "ตัดสินใจเอง (autonomy)", on: autoOn, off: autoOff },
-          { name: "ถูกกดดัน (pressure)", on: col("on", "press"), off: col("off", "press") },
-          { name: "ตะกร้าตรงที่ตั้งใจ", on: col("on", "match3"), off: col("off", "match3") },
-          { name: "พอใจกับที่ซื้อ", on: col("on", "sat"), off: col("off", "sat") }
-        ], 1, 7)}
-        ${compareLine(autoOn, autoOff, v => (v > 0 ? "+" : "") + f1(v), "autonomy")}
-        ${compareLine(col("on", "press"), col("off", "press"), v => (v > 0 ? "+" : "") + f1(v), "pressure")}
-        <h3>เทียบกับสั่งออนไลน์ตามปกติ</h3>
-        <div class="rows">${Object.keys(FEEL).map(k => pctMetric(FEEL[k], G.on.map(r => r.feel === k), G.off.map(r => r.feel === k))).join("")}</div>
-      </section>
+      `<h2><span class="num">5</span>${t("การรับรู้การตัดสินใจ (RQ2) และการใช้งาน (RQ3)", "Perceived decision-making (RQ2) and usability (RQ3)")}</h2>`,
+      figure(likertPlot([
+          { name: [t("ตัดสินใจเอง", "Autonomy"), t("(autonomy)", "(2 items)")], on: autoOn, off: autoOff },
+          { name: [t("ถูกกดดัน", "Pressure"), t("(pressure)", "(2 items)")], on: pressOn, off: pressOff },
+          { name: [t("ตะกร้าตรงกับ", "Cart matched"), t("ที่ตั้งใจ", "my intention")], on: col("on", "match3"), off: col("off", "match3") },
+          { name: [t("พอใจกับ", "Satisfied with"), t("สิ่งที่ซื้อ", "my purchase")], on: col("on", "sat"), off: col("off", "sat") }
+        ], 1, 7, "perception ratings"),
+        t("ค่าเฉลี่ยคะแนนการรับรู้หลังการซื้อ พร้อมช่วงความเชื่อมั่น 95% (มาตรวัด 1–7) Autonomy และ Pressure เป็นค่าเฉลี่ยของสองข้อคำถาม",
+          "Mean post-purchase ratings with 95% confidence intervals (1–7). Autonomy and Pressure each average two items.")),
+      sus.length ? figure(boxPanel([{ key: "on", name: "ON", xs: sus }],
+        { min: 0, max: 100, ref: 70, refLabel: t("เกณฑ์ 70", "threshold 70"), noLegend: true, axis: t("คะแนน SUS (0–100)", "SUS score (0–100)"), label: "SUS" }),
+        t(`คะแนน System Usability Scale ของน้องคิด จากผู้เข้าร่วมกลุ่ม ON ที่ใช้งานจริง (n = ${sus.length}) ค่าเฉลี่ย ${fx(mean(sus))} (SD ${fx(sd(sus))}; 95% CI [${fx(susCI[0])}, ${fx(susCI[1])}]) เส้นประคือเกณฑ์ 70`,
+          `System Usability Scale scores for the assistant among ON participants who used it (n = ${sus.length}): M = ${fx(mean(sus))} (SD ${fx(sd(sus))}; 95% CI [${fx(susCI[0])}, ${fx(susCI[1])}]). Dashed line: threshold of 70.`)) : "",
 
-      <section class="card">
-        <span class="rq">RQ3 · น้องคิดใช้งานง่ายไหม (เฉพาะกลุ่ม ON)</span>
-        <h2>คะแนน SUS ของน้องคิด</h2>
-        ${sus.length ? `<p class="stat">เฉลี่ย <b>${f1(mean(sus))}</b>${susCI ? ` (95% CI ${f1(susCI[0])}–${f1(susCI[1])})` : ""} จาก ${sus.length} คนที่ใช้น้องคิด · ผ่านเกณฑ์ 70 จำนวน ${sus.filter(v => v >= 70).length} คน</p>
-          ${strip(sus, [], f1, { ref: 70, refLabel: "เกณฑ์ 70", label: "คะแนน SUS", single: true })}` : '<p class="empty">ยังไม่มีคนที่ใช้น้องคิดและตอบ SUS</p>'}
-        <div class="rows">
-          ${pctMetric("ตอบรับให้น้องคิดช่วย", G.on.map(r => r.assist === "yes"), [], "")}
-          ${pctMetric("บอกว่าได้ใช้หรืออ่านคำแนะนำ", G.on.map(r => r.used === "used"), [], "")}
-        </div>
-      </section>
-
-      <footer>
-        <span>เริ่มทดลอง ON ${started.on} · OFF ${started.off} คน / ทำจนจบ ON ${G.on.length} · OFF ${G.off.length} คน</span>
-        <span>เงินและเวลาเทียบด้วย Mann-Whitney U และช่วงความเชื่อมั่นแบบ bootstrap ของผลต่างมัธยฐาน · สัดส่วนเทียบด้วย Fisher's exact test · กลุ่มเล็ก ให้ดูขนาดผลและช่วงความเชื่อมั่นเป็นหลัก</span>
-        <span>ร้านและราคาเป็นของสมมติ ไม่มีการจ่ายเงินจริง · แสดงเฉพาะค่าสรุป ไม่มีข้อมูลระบุตัวตน</span>
-      </footer>`;
-    // Hide the empty OFF bars in the ON-only section.
-    app.querySelectorAll("section:last-of-type .bar.off").forEach(b => b.remove());
+      `<h2><span class="num">6</span>${t("สรุปผลการทดสอบ", "Summary of tests")}</h2>`,
+      table(t("ผลลัพธ์แยกตามกลุ่ม", "Outcomes by condition"), H6,
+        sec(t("การซื้อเทียบกับแผน", "Purchase relative to plan")) +
+        contRow(t("ยอดเกินแผน (บาท), Mdn [IQR]", "Spend above plan (THB), Mdn [IQR]"), overOn, overOff) +
+        contRow(t("ค่าอาหารรวม (บาท), Mdn [IQR]", "Food subtotal (THB), Mdn [IQR]"), ...both("sub")) +
+        propRow(t("ซื้อตรงแผนทุกอย่าง", "Matched plan exactly"), col("on", "match"), col("off", "match")) +
+        propRow(t("มีของนอกแผน ≥ 1 ชิ้น", "Bought ≥ 1 item outside plan"), G.on.map(r => r.extra > 0), G.off.map(r => r.extra > 0)) +
+        propRow(t("ซื้อเกินแผนโดยไม่รู้ตัว †", "Over plan, unnoticed †"), extra("on").map(r => r.unaware), extra("off").map(r => r.unaware)) +
+        sec(t("เทคนิคชวนซื้อ", "Persuasive techniques")) +
+        propRow(t("รับข้อเสนอหลังใส่ตะกร้า ‡", "Accepted upsell offer ‡"), shown("on").map(r => r.offYes > 0), shown("off").map(r => r.offYes > 0)) +
+        propRow(t("คงตัวเลือกชุดใหญ่ที่ติ๊กไว้ §", "Kept pre-ticked upsize §"), box("on").map(r => r.upsize), box("off").map(r => r.upsize)) +
+        sec(t("เวลาและการทบทวน", "Time and review")) +
+        contRow(t("เวลาซื้อทั้งหมด (วินาที), Mdn [IQR]", "Shopping time (s), Mdn [IQR]"), ...both("dur")) +
+        contRow(t("เวลาที่หน้าตะกร้า (วินาที), Mdn [IQR]", "Time on cart page (s), Mdn [IQR]"), ...both("cart")) +
+        propRow(t("เอาของออกจากตะกร้า ≥ 1 ครั้ง", "Removed ≥ 1 item from cart"), G.on.map(r => r.removes > 0), G.off.map(r => r.removes > 0)) +
+        sec(t("การรับรู้ (1–7), M (SD)", "Perception (1–7), M (SD)")) +
+        contRow("Autonomy", autoOn, autoOff, "m") +
+        contRow("Pressure", pressOn, pressOff, "m") +
+        contRow(t("ความพอใจ", "Satisfaction"), ...both("sat"), "m"),
+        t(`หมายเหตุ. ตัวแปรต่อเนื่องทดสอบด้วย Mann-Whitney U (r = rank-biserial correlation ค่าบวกหมายถึง ON สูงกว่า) สัดส่วนทดสอบด้วย Fisher's exact test (OR = odds ratio ของ ON เทียบกับ OFF) คำนวณเมื่อมีอย่างน้อย ${MIN_N} คนต่อกลุ่ม ความหมายของ † ‡ § ดูในภาพที่ 2 และ 3`,
+          `Note. Continuous measures: Mann-Whitney U (r = rank-biserial correlation; positive means ON higher). Proportions: Fisher's exact test (OR = odds ratio, ON vs OFF). Computed when each group has at least ${MIN_N} participants. † ‡ § as defined in Figures 2 and 3.`))
+    ].join("");
   }
 
-  // ---------- demo data (for checking the layout before real data exists) ----------
+  // ---------- controls ----------
+  app.addEventListener("click", e => {
+    if (e.target.id === "clean") { document.body.classList.add("clean"); return; }
+    const b = e.target.closest("button[data-svg], button[data-png]");
+    if (!b) return;
+    const n = b.dataset.svg || b.dataset.png;
+    const svg = app.querySelector(`figure[data-fig="${n}"] svg`);
+    const src = new XMLSerializer().serializeToString(svg);
+    const name = `choicetrap-figure-${n}${EN ? "-en" : ""}`;
+    const save = (href, file) => { const a = document.createElement("a"); a.href = href; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
+    if (b.dataset.svg) { save(URL.createObjectURL(new Blob([src], { type: "image/svg+xml" })), name + ".svg"); return; }
+    const img = new Image();
+    img.onload = () => {
+      const k = 3, cv = document.createElement("canvas");
+      cv.width = svg.viewBox.baseVal.width * k; cv.height = svg.viewBox.baseVal.height * k;
+      const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(bl => save(URL.createObjectURL(bl), name + ".png"), "image/png");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.body.classList.remove("clean"); });
+
+  // ---------- sample data for checking the layout ----------
   function demoData() {
     let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const rows = [];
@@ -355,25 +384,20 @@ footer { color: var(--text2); font-size: 13px; display: grid; gap: 4px; }
         box: r() < 0.4 ? 1 : 0, upsize: r() < (on ? 0.5 : 0.8) ? 1 : 0, vouch: r() < 0.5 ? 1 : 0, disc: r() < 0.4 ? 1 : 0,
         auto: Math.min(7, Math.max(1, (on ? 5.6 : 4.9) + (r() - 0.5) * 2.5)), match3: Math.round(on ? 5 + r() * 2 : 3 + r() * 3),
         press: Math.min(7, Math.max(1, (on ? 2.6 : 3.8) + (r() - 0.5) * 3)), sat: Math.round(4 + r() * 3),
-        feel: on ? ["easier", "easier", "same", "nudged"][Math.floor(r() * 4)] : ["same", "same", "nudged", "easier"][Math.floor(r() * 4)],
-        why: extra ? [["combo"], ["voucher"], ["combo", "want"], ["badge"]][Math.floor(r() * 4)] : [],
-        used: on ? (r() < 0.75 ? "used" : "saw") : "", assist: on ? (r() < 0.8 ? "yes" : "no") : "", sus: on ? Math.round(55 + r() * 40) / 1 : null });
+        used: on ? (r() < 0.75 ? "used" : "saw") : "", assist: on ? "yes" : "", sus: on ? Math.round(55 + r() * 40) : null,
+        freq: r() < 0.5 ? "weekly+" : "monthly" });
     }
     return { updated: new Date().toISOString(), started: { on: 27, off: 26 }, rows };
   }
 
-  let timer = 0, last = null, lastW = 0;
-  addEventListener("resize", () => { if (last && Math.abs(chartW() - lastW) > 40) { lastW = chartW(); render(last); } });
+  let timer = 0;
   async function load() {
     try {
       const data = DEMO ? demoData() : await fetch(ENDPOINT + "?action=summary", { cache: "no-store" }).then(r => r.json());
       if (!data || data.ok === false) throw new Error("bad data");
-      last = data; lastW = chartW();
-      render(data);
+      const y = window.scrollY; render(data); window.scrollTo(0, y);
     } catch (e) {
-      const u = document.getElementById("updated");
-      if (u) u.textContent = "โหลดไม่สำเร็จ จะลองใหม่อัตโนมัติ";
-      else if (!app.querySelector("section")) app.insertAdjacentHTML("beforeend", '<p class="empty">โหลดข้อมูลไม่สำเร็จ จะลองใหม่อัตโนมัติ</p>');
+      if (!app.querySelector("figure, table")) app.innerHTML = `<p class="empty">${t("โหลดข้อมูลไม่สำเร็จ จะลองใหม่อัตโนมัติ", "Could not load data; retrying automatically.")}</p>`;
     }
     clearTimeout(timer);
     if (!DEMO) timer = setTimeout(load, REFRESH_MS);
