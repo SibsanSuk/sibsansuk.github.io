@@ -85,6 +85,12 @@
     .ct-step b { min-width:14px; text-align:center; }
     .ct-plan-sum { font-size:14px; font-weight:600; color:var(--brand2); margin:10px 0 0; }
     @media (max-width:380px) { .ct-plan { grid-template-columns:1fr; } }
+    .ct-success { text-align:center; padding:40px 24px; }
+    .ct-success h1 { font-size:30px; margin-top:8px; }
+    .ct-big { font-size:19px; font-weight:600; margin:4px 0; }
+    .ct-bag { font-size:72px; line-height:1; animation:ct-pop .6s cubic-bezier(.2,.9,.3,1.3) both; }
+    @keyframes ct-pop { from { transform:scale(.3) translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .ct-bag { animation:none; } }
     .ct-consent { font-size:14px; color:var(--text2); border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
     .ct-consent ul { margin:6px 0 12px; padding-left:20px; }
     .ct-check { display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink); cursor:pointer; }
@@ -363,12 +369,68 @@
     <div class="ct-q" data-q="${name}"${type === "checkbox" ? ' data-optional="1"' : ""}><p>${label}</p><div class="ct-opts">
       ${opts.map(([v, t]) => `<label><input type="${type}" name="${name}" value="${v}"> ${t}</label>`).join("")}</div></div>`;
 
+  // ---------- Order success (between paying and the survey) ----------
+  // Deliberately shows no item list or plan comparison: the survey then asks how the order
+  // compared with the plan, and a receipt here would answer that question for them.
+  function renderSuccess() {
+    mountPage(`
+      <div class="ct-card ct-success">
+        <div class="ct-bag" aria-hidden="true">🛍️</div>
+        <h1>สั่งสำเร็จ!</h1>
+        <p class="ct-big">มื้อเย็นของคุณพร้อมกลับบ้านแล้ว</p>
+        <p class="ct-muted">ขอบคุณที่ใช้บริการ ThinkBurger</p>
+        <button class="ct-btn" id="ct-next-q">ต่อไป</button>
+      </div>`);
+    confetti();
+    document.getElementById("ct-next-q").addEventListener("click", () => {
+      s.surveyAt = Date.now();
+      save();
+      renderSurvey();
+    });
+  }
+
+  function confetti() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas");
+    c.setAttribute("aria-hidden", "true");
+    Object.assign(c.style, { position: "fixed", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "10" });
+    document.body.appendChild(c);
+    const ctx = c.getContext("2d");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const resize = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize();
+    const colors = ["#6D4AFF", "#12B5B0", "#FFC21A", "#E63B2E", "#FF8A1F", "#9C86FF"];
+    const bits = [];
+    const burst = (x, dir) => {
+      for (let i = 0; i < 70; i++) {
+        const a = (dir > 0 ? -Math.PI / 3 : -2 * Math.PI / 3) + (Math.random() - 0.5) * 0.9;
+        const v = 9 + Math.random() * 9;
+        bits.push({ x, y: innerHeight * 0.75, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+          r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, color: colors[i % colors.length], life: 0 });
+      }
+    };
+    burst(0, 1); burst(innerWidth, -1);
+    setTimeout(() => { burst(0, 1); burst(innerWidth, -1); }, 350);
+    const t0 = performance.now();
+    const frame = now => {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const b of bits) {
+        b.vy += 0.32; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+        ctx.fillStyle = b.color; ctx.fillRect(-b.w / 2, -b.h / 2 * Math.abs(Math.cos(b.r * 2)), b.w, b.h * Math.abs(Math.cos(b.r * 2)) + 1);
+        ctx.restore();
+      }
+      if (now - t0 < 4200) requestAnimationFrame(frame); else c.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+
   function renderSurvey() {
     const on = s.group === "on";
     mountPage(`
       <form class="ct-card" id="ct-form" novalidate>
-        <h1>ขอบคุณที่สั่งอาหารเสร็จแล้ว</h1>
-        <p class="ct-muted">ตอบคำถามสั้น ๆ อีกนิดเดียว (ประมาณ 2–3 นาที)</p>
+        <h1>ช่วยตอบคำถามสั้น ๆ หน่อยนะ</h1>
+        <p class="ct-muted">ประมาณ 2–3 นาที ไม่มีคำตอบถูกหรือผิด</p>
       </form>`);
     const f = document.getElementById("ct-form");
     f.insertAdjacentHTML("beforeend", `
@@ -382,8 +444,10 @@
       </div>
       ${on ? `<div><h2 style="margin-top:16px">ผู้ช่วย “น้องคิด”</h2>
         ${choice("used", "ระหว่างเลือกซื้อ คุณได้ใช้น้องคิดหรือไม่", [["used", "ใช้ / อ่านคำแนะนำ"], ["saw", "เห็น แต่ไม่ได้ใช้"], ["none", "ไม่เห็นเลย"]])}
-        <p class="ct-muted" style="margin-top:10px">ถ้าได้ใช้น้องคิด ให้คะแนนข้อต่อไปนี้ (ถ้าไม่ได้ใช้ ข้ามได้)</p>
-        ${SUS.map((t, i) => likert("sus" + (i + 1), t, LIKERT_ENDS, 5)).join("")}
+        <div id="ct-sus" hidden>
+          <p class="ct-muted" style="margin-top:10px">ให้คะแนนน้องคิดจากที่คุณเพิ่งใช้ ตอบทุกข้อตามความรู้สึกแรก ไม่ต้องคิดนาน</p>
+          ${SUS.map((t, i) => likert("sus" + (i + 1), t, LIKERT_ENDS, 5)).join("")}
+        </div>
       </div>` : ""}
       <div><h2 style="margin-top:16px">เกี่ยวกับคุณ</h2>
         ${choice("age", "อายุ", [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]])}
@@ -392,8 +456,13 @@
       </div>
       <p class="ct-err" id="ct-msg" hidden></p>
       <button class="ct-btn" type="submit">ส่งคำตอบ</button>`);
-    // SUS items are optional (participants who did not use the helper skip them).
-    f.querySelectorAll('[data-q^="sus"]').forEach(q => q.dataset.optional = "1");
+    // SUS only for people who used the helper; then all 10 items are required (a partial SUS has no score).
+    const sus = document.getElementById("ct-sus");
+    if (sus) f.addEventListener("change", e => {
+      if (e.target.name !== "used") return;
+      sus.hidden = e.target.value !== "used";
+      if (sus.hidden) sus.querySelectorAll("input").forEach(i => { i.checked = false; });
+    });
     f.addEventListener("submit", e => { e.preventDefault(); submitSurvey(f); });
   }
 
@@ -410,7 +479,7 @@
 
   function submitSurvey(f) {
     const a = collect(f);
-    const missing = [...f.querySelectorAll(".ct-q[data-q]")].filter(q => !q.dataset.optional && !(q.dataset.q in a));
+    const missing = [...f.querySelectorAll(".ct-q[data-q]")].filter(q => !q.dataset.optional && !q.closest("[hidden]") && !(q.dataset.q in a));
     f.querySelectorAll(".ct-missing").forEach(q => q.classList.remove("ct-missing"));
     const msg = document.getElementById("ct-msg");
     if (missing.length) {
@@ -421,7 +490,7 @@
       return;
     }
     s.answers = a;
-    s.surveyMs = Date.now() - s.t0 - s.payAt;
+    s.surveyMs = Date.now() - (s.surveyAt || s.t0 + s.payAt);
     s.endedAt = new Date().toISOString();
     s.phase = "done";
     const row = buildRow(s);
@@ -468,7 +537,7 @@
       // "lab" = researcher link with ?p=, "public" = poster QR / shared link
       source: s.participant ? "lab" : "public",
       started_at: s.startedAt, ended_at: s.endedAt,
-      duration_s: sec(s.payAt), survey_s: sec(s.surveyMs),
+      duration_s: sec(s.payAt), success_s: sec(s.surveyAt ? s.surveyAt - s.t0 - s.payAt : null), survey_s: sec(s.surveyMs),
       first_add_s: sec(first("add")), menu_s: sec(pageTimes.menu || 0), cart_s: sec(pageTimes.cart || 0),
       page_views: pages.length, cart_views: pages.filter(p => /^\/(cart|checkout)/.test(p[2].route)).length,
       items, lines: cart.length, subtotal, total_paid: s.result && s.result.totalText ? +s.result.totalText.replace(/[^\d.]/g, "") : "",
@@ -580,7 +649,7 @@
   if (params.has("admin")) renderAdmin();
   else if (!s || !s.phase) renderStart();
   else if (s.phase === "shopping") watchShopping();
-  else if (s.phase === "survey") renderSurvey();
+  else if (s.phase === "survey") (s.surveyAt ? renderSurvey() : renderSuccess());
   else renderDone();
 })();
 </script>
