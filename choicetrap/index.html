@@ -71,20 +71,46 @@
     .ct-task b { display:block; font-size:21px; line-height:1.4; margin:6px 0; }
     .ct-task .ct-emoji { font-size:34px; line-height:1; }
     .ct-plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .ct-item { display:grid; grid-template-columns:52px 1fr; grid-template-rows:auto auto; gap:2px 10px; align-items:center;
+    .ct-item { display:grid; grid-template-columns:44px 1fr; grid-template-rows:auto auto; gap:6px 8px; align-items:center;
       border:1.5px solid var(--line); border-radius:14px; padding:8px; background:#fff; }
     .ct-item.on { border-color:var(--brand); background:var(--soft); }
-    .ct-pic { grid-row:span 2; position:relative; width:52px; height:52px; border-radius:10px; overflow:hidden; background:#FFF3D9;
+    .ct-pic { position:relative; width:44px; height:44px; border-radius:10px; overflow:hidden; background:#FFF3D9;
       display:grid; place-items:center; font-size:26px; }
     .ct-pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
     .ct-name { font-size:14px; font-weight:600; line-height:1.3; }
     .ct-name small { display:block; font-weight:400; color:var(--text2); }
-    .ct-step { display:flex; align-items:center; gap:8px; }
+    .ct-step { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .ct-step button { width:32px; height:32px; border-radius:10px; border:0; background:#EEF0F4; font:inherit; font-size:18px; font-weight:700; cursor:pointer; color:var(--ink); }
     .ct-item.on .ct-step button[data-d="1"] { background:var(--brand); color:#fff; }
     .ct-step b { min-width:14px; text-align:center; }
     .ct-plan-sum { font-size:14px; font-weight:600; color:var(--brand2); margin:10px 0 0; }
-    @media (max-width:380px) { .ct-plan { grid-template-columns:1fr; } }
+    @media (max-width:300px) { .ct-plan { grid-template-columns:1fr; } }
+    .ct-planbar { position:sticky; bottom:0; background:linear-gradient(transparent, #fff 14px); padding:18px 0 4px; margin:0 -4px; }
+    .ct-planbar .ct-btn { margin-top:8px; }
+    .ct-center { text-align:center; }
+    .ct-hero { font-size:64px; line-height:1; margin-bottom:8px; }
+    .ct-more { margin:18px 0 6px; font-size:14px; color:var(--text2); text-align:left; }
+    .ct-more summary { cursor:pointer; color:var(--brand); font-weight:600; text-align:center; list-style-position:inside; }
+    .ct-more p { margin:8px 0 0; }
+    .ct-agree { justify-content:center; margin-top:14px; font-size:17px; }
+    .ct-survey { min-height:60vh; display:flex; flex-direction:column; }
+    .ct-progress { height:6px; border-radius:99px; background:var(--line); overflow:hidden; }
+    .ct-progress i { display:block; height:100%; background:var(--brand); border-radius:99px; transition:width .3s ease; }
+    .ct-qhead { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text2); margin:8px 0 18px; min-height:28px; }
+    .ct-back { border:0; background:none; font:inherit; color:var(--brand); cursor:pointer; padding:4px 0; }
+    .ct-kicker { margin:0 0 6px; font-size:14px; color:var(--text2); }
+    .ct-qtext { font-size:22px !important; line-height:1.45 !important; margin:0 0 24px !important; }
+    .ct-scale { display:grid; gap:6px; }
+    .ct-scale7 { grid-template-columns:repeat(7,1fr); }
+    .ct-scale5 { grid-template-columns:repeat(5,1fr); }
+    .ct-scale button { aspect-ratio:1; max-height:56px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:18px; font-weight:700; color:var(--ink); cursor:pointer; }
+    .ct-scale button.on, .ct-choices button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+    .ct-choices { display:grid; gap:10px; }
+    .ct-choices button { text-align:left; padding:16px 18px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:17px; color:var(--ink); cursor:pointer; }
+    .ct-survey textarea { width:100%; box-sizing:border-box; font:inherit; border:1.5px solid var(--line); border-radius:14px; padding:12px; }
+    .ct-survey .ct-btn { margin-top:auto; }
+    .ct-survey .ct-ends { margin-top:8px; }
+    @media (hover:hover) { .ct-scale button:hover:not(.on), .ct-choices button:hover:not(.on) { border-color:var(--brand); } }
     .ct-success { text-align:center; padding:40px 24px; }
     .ct-success h1 { font-size:30px; margin-top:8px; }
     .ct-big { font-size:19px; font-weight:600; margin:4px 0; }
@@ -150,49 +176,56 @@
   const baht = n => "฿" + n.toLocaleString("th-TH");
   const plan = {};
 
+  // Two short screens: 1) welcome + consent, 2) plan the dinner.
   function renderStart() {
     mountPage(`
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🍽️</div>
+        <h1>ทดลองสั่งมื้อเย็น</h1>
+        <p class="ct-big">สั่งมื้อเย็นเล็ก ๆ กลับบ้าน<br>จากร้านออนไลน์สมมติ</p>
+        <p class="ct-muted">ประมาณ 5 นาที · ไม่มีการจ่ายเงินจริง</p>
+        <details class="ct-more"><summary>ข้อมูลที่เก็บ</summary>
+          <p>ระบบบันทึกสิ่งที่คุณกด สินค้าที่เลือก เวลาที่ใช้ และคำตอบ โดยไม่เก็บชื่อหรือข้อมูลที่ระบุตัวตน ใช้เพื่อการวิจัยของทีม CPSU Ubiquitous Lab เท่านั้น หยุดได้ทุกเมื่อโดยปิดหน้านี้</p>
+        </details>
+        <label class="ct-check ct-agree"><input type="checkbox" id="ct-agree"> ยินยอมเข้าร่วม</label>
+        <button class="ct-btn" id="ct-go" disabled>ต่อไป</button>
+      </div>`);
+    const agree = document.getElementById("ct-agree");
+    const go = document.getElementById("ct-go");
+    agree.addEventListener("change", () => { go.disabled = !agree.checked; });
+    go.addEventListener("click", renderPlan);
+  }
+
+  function renderPlan() {
+    mountPage(`
       <div class="ct-card">
-        <h1>ทดลองสั่งอาหารออนไลน์</h1>
-        <p class="ct-muted">ใช้เวลาประมาณ 5–10 นาที</p>
-        <div class="ct-task">
-          <span class="ct-emoji" aria-hidden="true">🍽️</span>
-          <b>สั่งมื้อเย็นเล็ก ๆ สำหรับตัวเองคนเดียว กลับบ้าน</b>
-          <span>ก่อนเข้าร้าน เลือกสิ่งที่คุณ<b style="display:inline;font-size:inherit">ตั้งใจจะสั่ง</b>จากเมนูด้านล่าง จากนั้นเข้าไปสั่งในร้านได้ตามที่คุณต้องการ เมื่อเสร็จแล้วไปที่ <b style="display:inline;font-size:inherit">ตะกร้า</b> แล้วกด <b style="display:inline;font-size:inherit">ชำระเงิน</b> (ไม่มีการจ่ายเงินจริง)</span>
-        </div>
-        <h2>มื้อเย็นนี้ ตั้งใจจะสั่งอะไร?</h2>
-        <div class="ct-plan">
+        <h1>มื้อเย็นนี้ ตั้งใจจะสั่งอะไร?</h1>
+        <p class="ct-muted">สำหรับคุณคนเดียว กด + เพื่อเลือก</p>
+        <div class="ct-plan" style="margin-top:14px">
           ${MENU.map(m => `<div class="ct-item" data-id="${m.id}">
             <span class="ct-pic" aria-hidden="true">${m.emoji}<img src="${photo(m.id)}" alt="" onerror="this.remove()"></span>
             <span class="ct-name">${m.name}<small>${baht(m.price)}</small></span>
-            <span class="ct-step"><button type="button" data-d="-1" aria-label="ลด ${m.name}">−</button><b>0</b><button type="button" data-d="1" aria-label="เพิ่ม ${m.name}">+</button></span>
+            <span class="ct-step"><button type="button" data-d="-1" aria-label="ลด ${m.name}">−</button><b>${plan[m.id] || 0}</b><button type="button" data-d="1" aria-label="เพิ่ม ${m.name}">+</button></span>
           </div>`).join("")}
         </div>
-        <p class="ct-plan-sum" id="ct-sum">ยังไม่ได้เลือก</p>
-        <div class="ct-consent">
-          <b>ก่อนเริ่ม</b>
-          <ul>
-            <li>การทดลองนี้ศึกษาประสบการณ์การเลือกซื้อบนเว็บไซต์ ร้านและราคาเป็นของสมมติ</li>
-            <li>ระบบบันทึกสิ่งที่คุณคลิก สินค้าที่เลือก เวลาที่ใช้ และคำตอบแบบสอบถาม โดยไม่เก็บชื่อหรือข้อมูลที่ระบุตัวตน</li>
-            <li>ข้อมูลใช้เพื่อการวิจัยของทีม CPSU Ubiquitous Lab เท่านั้น คุณหยุดได้ทุกเมื่อโดยปิดหน้านี้</li>
-          </ul>
-          <label class="ct-check"><input type="checkbox" id="ct-agree"> ฉันอ่านแล้ว และยินยอมเข้าร่วมการทดลอง</label>
+        <div class="ct-planbar">
+          <p class="ct-plan-sum" id="ct-sum"></p>
+          <button class="ct-btn" id="ct-start" disabled>เข้าร้าน</button>
+          <p class="ct-muted ct-center" style="margin-top:8px">ในร้านสั่งได้ตามใจ เสร็จแล้วกด <b>ชำระเงิน</b> ในตะกร้า</p>
         </div>
-        <button class="ct-btn" id="ct-start" disabled>เริ่ม</button>
-        <p class="ct-muted" id="ct-hint" style="text-align:center;margin-top:8px">เลือกเมนูอย่างน้อย 1 อย่าง และติ๊กยินยอมก่อนเริ่ม</p>
       </div>`);
-    const agree = document.getElementById("ct-agree");
     const btn = document.getElementById("ct-start");
     const planned = () => MENU.filter(m => plan[m.id] > 0);
     const update = () => {
       const items = planned();
       const total = items.reduce((t, m) => t + m.price * plan[m.id], 0);
       document.getElementById("ct-sum").textContent = items.length
-        ? "แผนของคุณ: " + items.map(m => m.name + (plan[m.id] > 1 ? " ×" + plan[m.id] : "")).join(", ") + " · " + baht(total)
+        ? items.map(m => m.name + (plan[m.id] > 1 ? " ×" + plan[m.id] : "")).join(", ") + " · " + baht(total)
         : "ยังไม่ได้เลือก";
-      btn.disabled = !(agree.checked && items.length);
-      document.getElementById("ct-hint").hidden = !btn.disabled;
+      btn.disabled = !items.length;
+      document.querySelectorAll(".ct-item").forEach(r => r.classList.toggle("on", plan[r.dataset.id] > 0));
     };
+    update();
     document.querySelector(".ct-plan").addEventListener("click", e => {
       const b = e.target.closest("button[data-d]");
       if (!b) return;
@@ -200,10 +233,8 @@
       const id = row.dataset.id;
       plan[id] = Math.max(0, Math.min(9, (plan[id] || 0) + +b.dataset.d));
       row.querySelector("b").textContent = plan[id];
-      row.classList.toggle("on", plan[id] > 0);
       update();
     });
-    agree.addEventListener("change", update);
     btn.addEventListener("click", () => {
       btn.disabled = true;
       btn.textContent = "กำลังเตรียมร้าน…";
@@ -329,7 +360,6 @@
   }
 
   // ---------- Survey ----------
-  const LIKERT_ENDS = ["ไม่เห็นด้วยอย่างยิ่ง", "เห็นด้วยอย่างยิ่ง"];
   const AGENCY = [
     ["auto1", "ฉันเป็นคนตัดสินใจเองว่าจะใส่อะไรลงตะกร้า"],
     ["auto2", "ฉันรู้สึกมีอิสระที่จะเลือกตามที่ฉันต้องการจริง ๆ"],
@@ -359,15 +389,6 @@
     ["want", "อยากได้เองจริง ๆ"],
     ["other", "อื่น ๆ"]
   ];
-
-  const likert = (name, label, endLabels = LIKERT_ENDS, n = 7) => `
-    <div class="ct-q" data-q="${name}"><p>${label}</p>
-      <div class="ct-likert" role="radiogroup" aria-label="${esc(label)}">
-        ${Array.from({ length: n }, (_, i) => `<label><input type="radio" name="${name}" value="${i + 1}">${i + 1}</label>`).join("")}
-      </div><div class="ct-ends"><span>${endLabels[0]}</span><span>${endLabels[1]}</span></div></div>`;
-  const choice = (name, label, opts, type = "radio") => `
-    <div class="ct-q" data-q="${name}"${type === "checkbox" ? ' data-optional="1"' : ""}><p>${label}</p><div class="ct-opts">
-      ${opts.map(([v, t]) => `<label><input type="${type}" name="${name}" value="${v}"> ${t}</label>`).join("")}</div></div>`;
 
   // ---------- Order success (between paying and the survey) ----------
   // Deliberately shows no item list or plan comparison: the survey then asks how the order
@@ -425,71 +446,102 @@
     requestAnimationFrame(frame);
   }
 
+  // One question per screen. Single-choice answers move on by themselves; answers are saved
+  // as they are given, so a reload resumes at the same question.
+  // longest=true counts the optional branches as if they will be shown, so the "x / y" total
+  // only ever shrinks while answering (a total that jumps from 13 to 23 feels discouraging).
+  function surveySteps(longest) {
+    const a = longest ? { over: "more", used: "used", ...s.answers } : (s.answers || {});
+    const steps = [];
+    const sec1 = "ระหว่างเลือกซื้อ คุณเห็นด้วยแค่ไหน";
+    AGENCY.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 7, kicker: sec1, text }));
+    steps.push({ key: "over", kind: "radio", kicker: "เทียบกับแผนก่อนเข้าร้าน", text: "สิ่งที่คุณซื้อจริง…",
+      opts: [["less", "น้อยกว่าแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าแผน"], ["unsure", "ไม่แน่ใจ"]] });
+    if (a.over === "more" || a.over === "unsure")
+      steps.push({ key: "why", kind: "check", kicker: "เลือกได้หลายข้อ", text: "อะไรทำให้คุณซื้อเพิ่ม?", opts: REASONS });
+    steps.push({ key: "feel", kind: "radio", kicker: "เทียบกับสั่งออนไลน์ตามปกติ", text: "ครั้งนี้คุณรู้สึกว่า…",
+      opts: [["easier", "เลือกเองได้ง่ายขึ้น"], ["same", "เหมือนเดิม"], ["nudged", "ถูกชี้นำ"]] });
+    if (s.group === "on") {
+      steps.push({ key: "used", kind: "radio", kicker: "ผู้ช่วย “น้องคิด”", text: "คุณได้ใช้น้องคิดไหม?",
+        opts: [["used", "ใช้ / อ่านคำแนะนำ"], ["saw", "เห็น แต่ไม่ได้ใช้"], ["none", "ไม่เห็นเลย"]] });
+      // SUS only for people who used the helper; all 10 items, answered by first impression.
+      if (a.used === "used") SUS.forEach((text, i) => steps.push({ key: "sus" + (i + 1), kind: "likert", n: 5,
+        kicker: `ให้คะแนนน้องคิด (${i + 1}/10) · ตอบตามความรู้สึกแรก`, text }));
+    }
+    steps.push({ key: "age", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "อายุ",
+      opts: [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]] });
+    steps.push({ key: "freq", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "สั่งอาหารหรือซื้อของออนไลน์บ่อยแค่ไหน?",
+      opts: [["weekly+", "ทุกสัปดาห์"], ["monthly", "เดือนละครั้งสองครั้ง"], ["rarely", "นาน ๆ ครั้ง"], ["never", "แทบไม่เคย"]] });
+    steps.push({ key: "comment", kind: "text", kicker: "ข้อสุดท้าย (ไม่บังคับ)", text: "มีอะไรอยากบอกเพิ่มไหม?" });
+    return steps;
+  }
+
   function renderSurvey() {
-    const on = s.group === "on";
+    s.answers = s.answers || {};
+    const steps = surveySteps();
+    const i = Math.min(s.qi || 0, steps.length - 1);
+    const total = surveySteps(true).length; // equals steps.length once both branch questions are answered
+    const q = steps[i];
+    const a = s.answers;
+    const last = i === steps.length - 1;
+    let body = "";
+    if (q.kind === "likert") {
+      body = `<div class="ct-scale ct-scale${q.n}" role="radiogroup" aria-label="${esc(q.text)}">
+          ${Array.from({ length: q.n }, (_, k) => `<button type="button" data-v="${k + 1}" class="${a[q.key] == k + 1 ? "on" : ""}" aria-label="${k + 1}">${k + 1}</button>`).join("")}
+        </div><div class="ct-ends"><span>ไม่เห็นด้วยเลย</span><span>เห็นด้วยมาก</span></div>`;
+    } else if (q.kind === "radio" || q.kind === "check") {
+      const chosen = [].concat(a[q.key] || []);
+      body = `<div class="ct-choices">${q.opts.map(([v, t]) =>
+        `<button type="button" data-v="${v}" class="${chosen.includes(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    } else {
+      body = `<textarea id="ct-text" rows="4" maxlength="500" placeholder="พิมพ์ได้เลย หรือข้ามก็ได้">${esc(a[q.key] || "")}</textarea>`;
+    }
+    const needsButton = q.kind === "check" || q.kind === "text" || (last && a[q.key] !== undefined);
     mountPage(`
-      <form class="ct-card" id="ct-form" novalidate>
-        <h1>ช่วยตอบคำถามสั้น ๆ หน่อยนะ</h1>
-        <p class="ct-muted">ประมาณ 2–3 นาที ไม่มีคำตอบถูกหรือผิด</p>
-      </form>`);
-    const f = document.getElementById("ct-form");
-    f.insertAdjacentHTML("beforeend", `
-      <div class="ct-card" style="padding:0;box-shadow:none"><h2 style="margin-top:16px">ความรู้สึกระหว่างเลือกซื้อ</h2>
-        ${AGENCY.map(([k, t]) => likert(k, t)).join("")}
-      </div>
-      <div><h2 style="margin-top:16px">สิ่งที่คุณซื้อ</h2>
-        ${choice("over", "เทียบกับที่คุณวางแผนไว้ก่อนเข้าร้าน สิ่งที่คุณซื้อจริงเป็นอย่างไร", [["less", "น้อยกว่าที่วางแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าที่วางแผน"], ["unsure", "ไม่แน่ใจ"]])}
-        ${choice("why", "ถ้ามีของที่ไม่ได้อยู่ในแผน อะไรทำให้คุณเพิ่ม (เลือกได้หลายข้อ)", REASONS, "checkbox")}
-        ${choice("feel", "เมื่อเทียบกับการสั่งอาหารออนไลน์ตามปกติ ครั้งนี้คุณรู้สึกอย่างไร", [["easier", "เลือกเองได้ง่ายขึ้น"], ["same", "เหมือนเดิม"], ["nudged", "รู้สึกถูกชี้นำ"]])}
-      </div>
-      ${on ? `<div><h2 style="margin-top:16px">ผู้ช่วย “น้องคิด”</h2>
-        ${choice("used", "ระหว่างเลือกซื้อ คุณได้ใช้น้องคิดหรือไม่", [["used", "ใช้ / อ่านคำแนะนำ"], ["saw", "เห็น แต่ไม่ได้ใช้"], ["none", "ไม่เห็นเลย"]])}
-        <div id="ct-sus" hidden>
-          <p class="ct-muted" style="margin-top:10px">ให้คะแนนน้องคิดจากที่คุณเพิ่งใช้ ตอบทุกข้อตามความรู้สึกแรก ไม่ต้องคิดนาน</p>
-          ${SUS.map((t, i) => likert("sus" + (i + 1), t, LIKERT_ENDS, 5)).join("")}
-        </div>
-      </div>` : ""}
-      <div><h2 style="margin-top:16px">เกี่ยวกับคุณ</h2>
-        ${choice("age", "อายุ", [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]])}
-        ${choice("freq", "คุณสั่งอาหารหรือซื้อของออนไลน์บ่อยแค่ไหน", [["weekly+", "ทุกสัปดาห์"], ["monthly", "เดือนละครั้งสองครั้ง"], ["rarely", "นาน ๆ ครั้ง"], ["never", "แทบไม่เคย"]])}
-        <div class="ct-q" data-optional="1"><p>ความคิดเห็นเพิ่มเติม (ไม่บังคับ)</p><textarea name="comment" rows="3" maxlength="500"></textarea></div>
-      </div>
-      <p class="ct-err" id="ct-msg" hidden></p>
-      <button class="ct-btn" type="submit">ส่งคำตอบ</button>`);
-    // SUS only for people who used the helper; then all 10 items are required (a partial SUS has no score).
-    const sus = document.getElementById("ct-sus");
-    if (sus) f.addEventListener("change", e => {
-      if (e.target.name !== "used") return;
-      sus.hidden = e.target.value !== "used";
-      if (sus.hidden) sus.querySelectorAll("input").forEach(i => { i.checked = false; });
+      <div class="ct-card ct-survey">
+        <div class="ct-progress" aria-hidden="true"><i style="width:${Math.round((i + 1) / total * 100)}%"></i></div>
+        <div class="ct-qhead">${i > 0 ? `<button type="button" class="ct-back" id="ct-back">‹ ย้อนกลับ</button>` : "<span></span>"}<span>${i + 1} / ${total}</span></div>
+        <p class="ct-kicker">${q.kicker}</p>
+        <h1 class="ct-qtext">${q.text}</h1>
+        ${body}
+        ${needsButton ? `<button class="ct-btn" id="ct-nextq">${last ? "ส่งคำตอบ" : "ต่อไป"}</button>` : ""}
+      </div>`);
+    const go = dir => {
+      s.qi = i + dir;
+      save();
+      if (s.qi >= surveySteps().length) finishSurvey(); else renderSurvey();
+    };
+    const back = document.getElementById("ct-back");
+    if (back) back.addEventListener("click", () => go(-1));
+    const card = document.querySelector(".ct-survey");
+    card.addEventListener("click", e => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) return;
+      if (q.kind === "check") {
+        const set = new Set([].concat(a[q.key] || []));
+        set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+        a[q.key] = [...set];
+        b.classList.toggle("on");
+        save();
+        return;
+      }
+      a[q.key] = b.dataset.v;
+      // Changing a branching answer drops answers that no longer apply.
+      if (q.key === "used" && b.dataset.v !== "used") for (let k = 1; k <= 10; k++) delete a["sus" + k];
+      if (q.key === "over" && !["more", "unsure"].includes(b.dataset.v)) delete a.why;
+      save();
+      card.querySelectorAll("button[data-v]").forEach(x => x.classList.toggle("on", x === b));
+      if (last) { renderSurvey(); return; }
+      setTimeout(() => go(1), 220);
     });
-    f.addEventListener("submit", e => { e.preventDefault(); submitSurvey(f); });
+    const next = document.getElementById("ct-nextq");
+    if (next) next.addEventListener("click", () => {
+      if (q.kind === "text") { const v = document.getElementById("ct-text").value.trim(); if (v) a[q.key] = v; else delete a[q.key]; save(); }
+      go(1);
+    });
   }
 
-  function collect(f) {
-    const a = {};
-    for (const el of f.elements) {
-      if (!el.name) continue;
-      if (el.type === "radio") { if (el.checked) a[el.name] = el.value; }
-      else if (el.type === "checkbox") { if (el.checked) (a[el.name] = a[el.name] || []).push(el.value); }
-      else if (el.value.trim()) a[el.name] = el.value.trim();
-    }
-    return a;
-  }
-
-  function submitSurvey(f) {
-    const a = collect(f);
-    const missing = [...f.querySelectorAll(".ct-q[data-q]")].filter(q => !q.dataset.optional && !q.closest("[hidden]") && !(q.dataset.q in a));
-    f.querySelectorAll(".ct-missing").forEach(q => q.classList.remove("ct-missing"));
-    const msg = document.getElementById("ct-msg");
-    if (missing.length) {
-      missing.forEach(q => q.classList.add("ct-missing"));
-      msg.hidden = false;
-      msg.textContent = `ยังไม่ได้ตอบ ${missing.length} ข้อ (ข้อที่เป็นสีส้ม)`;
-      missing[0].scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    s.answers = a;
+  function finishSurvey() {
     s.surveyMs = Date.now() - (s.surveyAt || s.t0 + s.payAt);
     s.endedAt = new Date().toISOString();
     s.phase = "done";
@@ -589,15 +641,15 @@
 
   function renderDone() {
     mountPage(`
-      <div class="ct-card">
-        <h1>เสร็จแล้ว ขอบคุณมากครับ 🙏</h1>
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🙏</div>
+        <h1>ขอบคุณมากครับ</h1>
         <p class="ct-muted" id="ct-status">กำลังส่งข้อมูล…</p>
-        <div class="ct-task">
-          <b style="font-size:18px">เกี่ยวกับการทดลองนี้</b>
-          ร้านที่คุณเพิ่งใช้ ตั้งใจใส่เทคนิคที่พบบ่อยในร้านออนไลน์ เช่น ชุดคอมโบที่ดูคุ้มกว่า ข้อเสนอหลังใส่ตะกร้า
-          โค้ดที่ต้องสั่งถึงยอดขั้นต่ำ และเวลาจำกัด เพื่อศึกษาว่าเทคนิคเหล่านี้มีผลต่อการตัดสินใจอย่างไร
-          และผู้ช่วย “น้องคิด” ช่วยให้ผู้ซื้อตัดสินใจตามความตั้งใจของตัวเองได้มากขึ้นหรือไม่
-          ผู้เข้าร่วมบางคนจะเห็นน้องคิด บางคนจะไม่เห็น ขอความกรุณาอย่าเล่ารายละเอียดนี้ให้ผู้ที่ยังไม่ได้ทดลองฟังนะครับ
+        <div class="ct-task" style="text-align:left">
+          <b style="font-size:17px">เฉลย</b>
+          ร้านนี้ตั้งใจใส่เทคนิคชวนซื้อ เช่น ชุดคอมโบ ข้อเสนอหลังใส่ตะกร้า และเวลาจำกัด
+          เราศึกษาว่าผู้ช่วย “น้องคิด” ช่วยให้คนซื้อตามที่ตั้งใจได้ไหม ซึ่งบางคนจะเห็น บางคนไม่เห็น
+          <br><b style="display:inline;font-size:inherit">ขอความกรุณาอย่าเล่าให้คนที่ยังไม่ได้ลองฟังนะครับ</b>
         </div>
         <button class="ct-btn ct-small ct-ghost" id="ct-next">เริ่มผู้เข้าร่วมคนถัดไป (สำหรับผู้วิจัย)</button>
       </div>`);
