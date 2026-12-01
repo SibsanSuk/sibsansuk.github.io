@@ -470,6 +470,8 @@
     }
     steps.push({ key: "age", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "อายุ",
       opts: [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]] });
+    steps.push({ key: "gender", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "เพศ",
+      opts: [["male", "ชาย"], ["female", "หญิง"], ["other", "อื่น ๆ"], ["na", "ไม่ประสงค์ระบุ"]] });
     steps.push({ key: "freq", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "สั่งอาหารหรือซื้อของออนไลน์บ่อยแค่ไหน?",
       opts: [["weekly+", "ทุกสัปดาห์"], ["monthly", "เดือนละครั้งสองครั้ง"], ["rarely", "นาน ๆ ครั้ง"], ["never", "แทบไม่เคย"]] });
     steps.push({ key: "comment", kind: "text", kicker: "ข้อสุดท้าย (ไม่บังคับ)", text: "มีอะไรอยากบอกเพิ่มไหม?" });
@@ -615,7 +617,7 @@
       q_press1: a.press1 || "", q_press2: a.press2 || "", q_sat1: a.sat1 || "",
       q_over: a.over || "", q_why: (a.why || []).join(","), q_feel: a.feel || "", q_used: a.used || "",
       ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
-      q_age: a.age || "", q_freq: a.freq || "", q_comment: a.comment || "",
+      q_age: a.age || "", q_gender: a.gender || "", q_freq: a.freq || "", q_comment: a.comment || "",
       device: `${s.device.w}x${s.device.h}${s.device.touch ? " touch" : ""}`, user_agent: s.device.ua,
       plan_json: JSON.stringify(planList), cart_json: JSON.stringify(cart), events_json: JSON.stringify(ev)
     };
