@@ -448,7 +448,42 @@
   const updateCount = () => {
     const count = load().reduce((a, l) => a + l.qty, 0);
     document.getElementById("cartlink").textContent = "ตะกร้า (" + Math.max(0, count - flying) + ")";
+    updateCartBar();
   };
+  // "View cart" bar pinned to the bottom of the menu once something is in the cart, as in
+  // delivery apps. It lives on <html> (outside <body>) so its total is never read as a menu price.
+  let cartBar = null;
+  function updateCartBar() {
+    const cart = load();
+    const count = Math.max(0, cart.reduce((a, l) => a + l.qty, 0) - flying);
+    const onCartPage = /^\/(cart|checkout)/.test(location.pathname);
+    if (!count || onCartPage) { cartBar?.remove(); cartBar = null; return; }
+    if (!cartBar) {
+      if (!document.getElementById("cartbar-style")) {
+        const st = document.createElement("style");
+        st.id = "cartbar-style";
+        st.textContent = `
+          .cartbar { position:fixed; left:0; right:0; bottom:0; z-index:2147482000; display:flex; justify-content:center;
+            padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+            background:linear-gradient(transparent, rgba(255,244,228,.96) 30%); pointer-events:none; }
+          .cartbar a { pointer-events:auto; width:100%; max-width:712px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+            background:#E63B2E; color:#fff; text-decoration:none; border-radius:16px; padding:14px 18px;
+            font:600 17px/1.3 system-ui, "Sukhumvit Set", "Noto Sans Thai", sans-serif; box-shadow:0 10px 24px -10px rgba(230,59,46,.9); }
+          .cartbar a:active { transform:scale(.98); }
+          .cartbar .n { background:#fff; color:#E63B2E; border-radius:999px; min-width:28px; height:28px; display:inline-grid; place-items:center; font-weight:800; padding:0 8px; }
+          .cartbar .go { display:inline-flex; align-items:center; gap:10px; }
+          @media (prefers-reduced-motion: no-preference) { .cartbar a { animation:cartbar-in .3s ease-out; } }
+          @keyframes cartbar-in { from { transform:translateY(24px); opacity:0; } }`;
+        document.head.appendChild(st);
+        document.body.style.paddingBottom = "96px";
+      }
+      cartBar = document.createElement("div");
+      cartBar.className = "cartbar";
+      document.documentElement.appendChild(cartBar);
+    }
+    const sub = cart.reduce((a, l) => a + l.unit * l.qty, 0);
+    cartBar.innerHTML = `<a href="?demo=/cart" id="cartbar-link"><span class="go"><span class="n">${count}</span>ดูตะกร้า</span><span>${baht(sub)}</span></a>`;
+  }
   // Deals (promo, vouchers, spend goal) live in their own block above <main>: their prices
   // ("ขั้นต่ำ ฿199") must not be read as menu prices by anything scanning the menu.
   const deals = document.createElement("section");
