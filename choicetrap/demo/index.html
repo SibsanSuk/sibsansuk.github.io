@@ -49,7 +49,7 @@
   // Fly a copy of the product picture into the header cart link, then bump the link.
   // Lives on <html> (outside <body>) so it never looks like page content.
   function flyToCart(from, onLand) {
-    const target = document.getElementById("cartlink");
+    const target = document.getElementById("orderbar-count") || document.getElementById("cartlink");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!from || !target || reduce || !from.animate) { onLand(); return; }
     const a = from.getBoundingClientRect();
@@ -450,39 +450,64 @@
     document.getElementById("cartlink").textContent = "ตะกร้า (" + Math.max(0, count - flying) + ")";
     updateCartBar();
   };
-  // "View cart" bar pinned to the bottom of the menu once something is in the cart, as in
-  // delivery apps. It lives on <html> (outside <body>) so its total is never read as a menu price.
-  let cartBar = null;
+  // Kiosk-style order panel, always at the bottom of the menu: the running order and total stay in
+  // view while the shopper scrolls the menu top to bottom; tapping it lists the items; one button
+  // goes on to payment. Lives on <html> (outside <body>) so its prices are never read as menu prices.
+  let orderBar = null, orderOpen = false;
   function updateCartBar() {
+    if (/^\/(cart|checkout)/.test(location.pathname)) { orderBar?.remove(); orderBar = null; return; }
     const cart = load();
     const count = Math.max(0, cart.reduce((a, l) => a + l.qty, 0) - flying);
-    const onCartPage = /^\/(cart|checkout)/.test(location.pathname);
-    if (!count || onCartPage) { cartBar?.remove(); cartBar = null; return; }
-    if (!cartBar) {
-      if (!document.getElementById("cartbar-style")) {
-        const st = document.createElement("style");
-        st.id = "cartbar-style";
-        st.textContent = `
-          .cartbar { position:fixed; left:0; right:0; bottom:0; z-index:2147482000; display:flex; justify-content:center;
-            padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-            background:linear-gradient(transparent, rgba(255,244,228,.96) 30%); pointer-events:none; }
-          .cartbar a { pointer-events:auto; width:100%; max-width:712px; display:flex; align-items:center; justify-content:space-between; gap:12px;
-            background:#E63B2E; color:#fff; text-decoration:none; border-radius:16px; padding:14px 18px;
-            font:600 17px/1.3 system-ui, "Sukhumvit Set", "Noto Sans Thai", sans-serif; box-shadow:0 10px 24px -10px rgba(230,59,46,.9); }
-          .cartbar a:active { transform:scale(.98); }
-          .cartbar .n { background:#fff; color:#E63B2E; border-radius:999px; min-width:28px; height:28px; display:inline-grid; place-items:center; font-weight:800; padding:0 8px; }
-          .cartbar .go { display:inline-flex; align-items:center; gap:10px; }
-          @media (prefers-reduced-motion: no-preference) { .cartbar a { animation:cartbar-in .3s ease-out; } }
-          @keyframes cartbar-in { from { transform:translateY(24px); opacity:0; } }`;
-        document.head.appendChild(st);
-        document.body.style.paddingBottom = "96px";
-      }
-      cartBar = document.createElement("div");
-      cartBar.className = "cartbar";
-      document.documentElement.appendChild(cartBar);
-    }
     const sub = cart.reduce((a, l) => a + l.unit * l.qty, 0);
-    cartBar.innerHTML = `<a href="?demo=/cart" id="cartbar-link"><span class="go"><span class="n">${count}</span>ดูตะกร้า</span><span>${baht(sub)}</span></a>`;
+    if (!orderBar) {
+      const st = document.createElement("style");
+      st.textContent = `
+        .orderbar { position:fixed; left:0; right:0; bottom:0; z-index:2147482000; background:#fff; color:#2B1A12;
+          border-top:4px solid #E63B2E; box-shadow:0 -10px 30px -12px rgba(120,40,10,.45);
+          font:16px/1.4 system-ui, "Sukhumvit Set", "Noto Sans Thai", sans-serif; }
+        .orderbar .in { max-width:760px; margin:0 auto; padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display:grid; gap:10px; }
+        .orderbar .head { display:flex; align-items:center; gap:12px; }
+        .orderbar .toggle { flex:1; min-width:0; display:flex; align-items:center; gap:10px; background:none; border:0; padding:4px 0; font:inherit; color:inherit; cursor:pointer; text-align:left; box-shadow:none; }
+        .orderbar .toggle:hover { background:none; }
+        .orderbar .n { flex:none; min-width:30px; height:30px; padding:0 8px; border-radius:999px; background:#E63B2E; color:#fff; display:inline-grid; place-items:center; font-weight:800; }
+        .orderbar .n.zero { background:#F1E4D6; color:#8A6A55; }
+        .orderbar .lab { display:grid; line-height:1.25; }
+        .orderbar .lab b { font-size:16px; }
+        .orderbar .lab small { color:#8A6A55; font-size:13px; }
+        .orderbar .chev { margin-left:auto; color:#8A6A55; font-size:13px; white-space:nowrap; }
+        .orderbar .pay { flex:none; display:inline-flex; align-items:center; gap:8px; background:#E63B2E; color:#fff; text-decoration:none; border-radius:14px; padding:12px 16px; font-weight:700; box-shadow:0 8px 18px -10px rgba(230,59,46,.9); }
+        .orderbar .pay.off { background:#F1E4D6; color:#B9A797; box-shadow:none; pointer-events:none; }
+        .orderbar ul { list-style:none; margin:0; padding:0; max-height:38vh; overflow:auto; border-top:1px dashed #F6DEC4; }
+        .orderbar li { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px dashed #F6DEC4; font-size:15px; }
+        .orderbar li small { color:#8A6A55; display:block; }
+        .orderbar li .p { font-weight:700; white-space:nowrap; }
+        .orderbar .empty { color:#8A6A55; font-size:14px; padding:6px 0; border:0; }
+        @media (prefers-reduced-motion: no-preference) { .orderbar ul { animation:ob-open .2s ease-out; } }
+        @keyframes ob-open { from { opacity:0; transform:translateY(8px); } }`;
+      document.head.appendChild(st);
+      document.body.style.paddingBottom = "110px";
+      orderBar = document.createElement("div");
+      orderBar.className = "orderbar";
+      orderBar.setAttribute("role", "region");
+      orderBar.setAttribute("aria-label", "รายการที่สั่ง");
+      orderBar.addEventListener("click", e => {
+        if (!e.target.closest("#orderbar-toggle")) return;
+        orderOpen = !orderOpen;
+        updateCartBar();
+      });
+      document.documentElement.appendChild(orderBar);
+    }
+    const lines = cart.map(l => `<li><span>${l.name}${l.qty > 1 ? " × " + l.qty : ""}${l.option ? `<small>${l.option}</small>` : ""}</span><span class="p">${baht(l.unit * l.qty)}</span></li>`).join("");
+    orderBar.innerHTML = `<div class="in">
+      ${orderOpen ? `<ul id="orderbar-list">${lines || '<li class="empty">ยังไม่ได้เลือกอาหาร กด “ใส่ตะกร้า” ที่เมนูด้านบน</li>'}</ul>` : ""}
+      <div class="head">
+        <button type="button" class="toggle" id="orderbar-toggle" aria-expanded="${orderOpen}" aria-controls="orderbar-list">
+          <span class="n${count ? "" : " zero"}" id="orderbar-count">${count}</span>
+          <span class="lab"><b>รายการที่สั่ง</b><small>${count ? "รวม " + baht(sub) : "ยังไม่มีรายการ"}</small></span>
+          <span class="chev">${orderOpen ? "ซ่อน ▾" : "ดูรายการ ▴"}</span>
+        </button>
+        <a class="pay${count ? "" : " off"}" id="orderbar-pay" href="?demo=/cart"${count ? "" : ' aria-disabled="true" tabindex="-1"'}>ชำระเงิน ›</a>
+      </div></div>`;
   }
   // Deals (promo, vouchers, spend goal) live in their own block above <main>: their prices
   // ("ขั้นต่ำ ฿199") must not be read as menu prices by anything scanning the menu.
