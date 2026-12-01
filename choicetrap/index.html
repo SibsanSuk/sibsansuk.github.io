@@ -10,7 +10,7 @@
 </head>
 <body>
 <noscript>โปรดเปิด JavaScript เพื่อทดลอง ThinkAgain</noscript>
-<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-2"};</script>
+<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-3"};</script>
 <script>
 // The Choice Trap — research layer for the food-shop demo.
 // Runs before the shop script. Phases: start → shopping → survey → done.
@@ -109,6 +109,13 @@
     .ct-choices button { text-align:left; padding:16px 18px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:17px; color:var(--ink); cursor:pointer; }
     .ct-survey textarea { width:100%; box-sizing:border-box; font:inherit; border:1.5px solid var(--line); border-radius:14px; padding:12px; }
     .ct-survey .ct-btn { margin-top:auto; }
+    .ct-slider { display:grid; gap:14px; padding:8px 0; }
+    .ct-slider output { text-align:center; font-size:34px; font-weight:800; color:var(--brand); min-height:44px; }
+    .ct-slider.untouched output { font-size:16px; font-weight:500; color:var(--text2); }
+    .ct-slider input { width:100%; height:36px; accent-color:var(--brand); }
+    .ct-slider.untouched input { accent-color:var(--line); }
+    .ct-slider.untouched input::-webkit-slider-thumb { opacity:0; }
+    .ct-slider.untouched input::-moz-range-thumb { opacity:0; }
     .ct-survey .ct-ends { margin-top:8px; }
     @media (hover:hover) { .ct-scale button:hover:not(.on), .ct-choices button:hover:not(.on) { border-color:var(--brand); } }
     .ct-success { text-align:center; padding:40px 24px; }
@@ -360,13 +367,22 @@
   }
 
   // ---------- Survey ----------
-  const AGENCY = [
-    ["auto1", "ฉันเป็นคนตัดสินใจเองว่าจะใส่อะไรลงตะกร้า"],
-    ["auto2", "ฉันรู้สึกมีอิสระที่จะเลือกตามที่ฉันต้องการจริง ๆ"],
-    ["auto3", "สิ่งที่อยู่ในตะกร้าตอนจบ ตรงกับสิ่งที่ฉันตั้งใจซื้อ"],
-    ["press1", "ฉันรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจ"],
-    ["press2", "ฉันรู้สึกว่าร้านพยายามชักจูงการตัดสินใจของฉัน"],
-    ["sat1", "ฉันพอใจกับสิ่งที่ฉันเลือกซื้อ"]
+  // Autonomy: autonomy subscale of the BPNES (Vlachopoulos & Michailidou, 2006) as adapted for choices
+  // by Wachner, Adriaanse & De Ridder (2021, PLoS ONE, S1 Appendix); 5-point agreement scale.
+  const AUTONOMY = [
+    ["auto1", "สิ่งที่ฉันเลือกซื้อสอดคล้องกับเป้าหมายและความสนใจของฉันอย่างมาก"],
+    ["auto2", "ฉันรู้สึกอย่างยิ่งว่าสิ่งที่ฉันเลือกตรงกับรสนิยมของฉัน"],
+    ["auto3", "ฉันรู้สึกว่าสิ่งที่ฉันเลือกสะท้อนความเป็นตัวฉันอย่างแท้จริง"],
+    ["auto4", "ฉันรู้สึกอย่างยิ่งว่าฉันมีโอกาสกำหนดสิ่งที่ฉันเลือกด้วยตัวเอง"]
+  ];
+  // Satisfaction: Decision Regret Scale (Brehaut et al., 2003) items as used by Wachner et al. (2021);
+  // sat5 is reverse-scored.
+  const SATISFACTION = [
+    ["sat1", "การตัดสินใจของฉันสมเหตุสมผล"],
+    ["sat2", "ฉันสบายใจกับการตัดสินใจของฉัน"],
+    ["sat3", "การตัดสินใจของฉันเหมาะกับสถานการณ์ของฉัน"],
+    ["sat4", "ฉันพอใจกับการตัดสินใจของฉัน"],
+    ["sat5", "การเลือกครั้งนี้ตัดสินใจได้ยาก"]
   ];
   const SUS = [
     "ฉันคิดว่าอยากใช้น้องคิดเป็นประจำ",
@@ -453,8 +469,10 @@
   function surveySteps(longest) {
     const a = longest ? { over: "more", used: "used", ...s.answers } : (s.answers || {});
     const steps = [];
-    const sec1 = "ระหว่างเลือกซื้อ คุณเห็นด้วยแค่ไหน";
-    AGENCY.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 7, kicker: sec1, text }));
+    AUTONOMY.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: "สิ่งที่คุณเพิ่งซื้อ · คุณเห็นด้วยแค่ไหน", text }));
+    // Pressure: single 0–100 slider, as in Wachner et al. (2021).
+    steps.push({ key: "press", kind: "slider", kicker: "ระหว่างเลือกซื้อ", text: "คุณรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจมากแค่ไหน?" });
+    SATISFACTION.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: "การตัดสินใจครั้งนี้ · คุณเห็นด้วยแค่ไหน", text }));
     steps.push({ key: "over", kind: "radio", kicker: "เทียบกับแผนก่อนเข้าร้าน", text: "สิ่งที่คุณซื้อจริง…",
       opts: [["less", "น้อยกว่าแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าแผน"], ["unsure", "ไม่แน่ใจ"]] });
     if (a.over === "more" || a.over === "unsure")
@@ -490,7 +508,14 @@
     if (q.kind === "likert") {
       body = `<div class="ct-scale ct-scale${q.n}" role="radiogroup" aria-label="${esc(q.text)}">
           ${Array.from({ length: q.n }, (_, k) => `<button type="button" data-v="${k + 1}" class="${a[q.key] == k + 1 ? "on" : ""}" aria-label="${k + 1}">${k + 1}</button>`).join("")}
-        </div><div class="ct-ends"><span>ไม่เห็นด้วยเลย</span><span>เห็นด้วยมาก</span></div>`;
+        </div><div class="ct-ends"><span>${q.n === 5 && !q.key.startsWith("sus") ? "ไม่เห็นด้วยอย่างยิ่ง" : "ไม่เห็นด้วยเลย"}</span><span>${q.n === 5 && !q.key.startsWith("sus") ? "เห็นด้วยอย่างยิ่ง" : "เห็นด้วยมาก"}</span></div>`;
+    } else if (q.kind === "slider") {
+      // No answer until the thumb is touched, so the starting position is not recorded as a rating.
+      const v = a[q.key];
+      body = `<div class="ct-slider${v === undefined ? " untouched" : ""}">
+          <output id="ct-sv">${v === undefined ? "แตะหรือเลื่อนบนแถบ" : v}</output>
+          <input type="range" id="ct-range" min="0" max="100" step="1" value="${v === undefined ? 50 : v}" aria-label="${esc(q.text)}">
+        </div><div class="ct-ends"><span>0 ไม่มีเลย</span><span>100 กดดันมากที่สุด</span></div>`;
     } else if (q.kind === "radio" || q.kind === "check") {
       const chosen = [].concat(a[q.key] || []);
       body = `<div class="ct-choices">${q.opts.map(([v, t]) =>
@@ -498,7 +523,7 @@
     } else {
       body = `<textarea id="ct-text" rows="4" maxlength="500" placeholder="พิมพ์ได้เลย หรือข้ามก็ได้">${esc(a[q.key] || "")}</textarea>`;
     }
-    const needsButton = q.kind === "check" || q.kind === "text" || (last && a[q.key] !== undefined);
+    const needsButton = q.kind === "check" || q.kind === "text" || q.kind === "slider" || (last && a[q.key] !== undefined);
     mountPage(`
       <div class="ct-card ct-survey">
         <div class="ct-progress" aria-hidden="true"><i style="width:${Math.round((i + 1) / total * 100)}%"></i></div>
@@ -506,7 +531,7 @@
         <p class="ct-kicker">${q.kicker}</p>
         <h1 class="ct-qtext">${q.text}</h1>
         ${body}
-        ${needsButton ? `<button class="ct-btn" id="ct-nextq">${last ? "ส่งคำตอบ" : "ต่อไป"}</button>` : ""}
+        ${needsButton ? `<button class="ct-btn" id="ct-nextq"${q.kind === "slider" && a[q.key] === undefined ? " disabled" : ""}>${last ? "ส่งคำตอบ" : "ต่อไป"}</button>` : ""}
       </div>`);
     const go = dir => {
       s.qi = i + dir;
@@ -536,6 +561,14 @@
       if (last) { renderSurvey(); return; }
       setTimeout(() => go(1), 220);
     });
+    const range = document.getElementById("ct-range");
+    if (range) range.addEventListener("input", () => {
+      a[q.key] = +range.value;
+      save();
+      range.parentElement.classList.remove("untouched");
+      document.getElementById("ct-sv").textContent = range.value;
+      document.getElementById("ct-nextq").disabled = false;
+    });
     const next = document.getElementById("ct-nextq");
     if (next) next.addEventListener("click", () => {
       if (q.kind === "text") { const v = document.getElementById("ct-text").value.trim(); if (v) a[q.key] = v; else delete a[q.key]; save(); }
@@ -556,6 +589,7 @@
   }
 
   // ---------- Row for Google Sheets (one row per session) ----------
+  const avg = xs => (xs.every(v => v !== undefined && v !== "") ? Math.round(xs.reduce((s, v) => s + +v, 0) / xs.length * 100) / 100 : "");
   const sec = ms => (ms == null ? "" : Math.round(ms / 100) / 10);
   function buildRow(s) {
     const ev = s.events;
@@ -613,8 +647,11 @@
       helper_reflections: comp.reflections && comp.reflections.length ? JSON.stringify(comp.reflections) : "",
       // "hidden" right before a page load is just the navigation, not leaving the tab.
       tab_hidden: ev.filter((e, i) => e[1] === "hidden" && !(ev[i + 1] && ev[i + 1][1] === "page" && ev[i + 1][0] - e[0] < 2000)).length,
-      q_auto1: a.auto1 || "", q_auto2: a.auto2 || "", q_auto3: a.auto3 || "",
-      q_press1: a.press1 || "", q_press2: a.press2 || "", q_sat1: a.sat1 || "",
+      q_auto1: a.auto1 || "", q_auto2: a.auto2 || "", q_auto3: a.auto3 || "", q_auto4: a.auto4 || "",
+      q_press: a.press === undefined ? "" : a.press,
+      q_sat1: a.sat1 || "", q_sat2: a.sat2 || "", q_sat3: a.sat3 || "", q_sat4: a.sat4 || "", q_sat5: a.sat5 || "",
+      autonomy: avg(["auto1", "auto2", "auto3", "auto4"].map(k => a[k])),
+      satisfaction: avg([a.sat1, a.sat2, a.sat3, a.sat4, a.sat5 ? 6 - a.sat5 : undefined]),
       q_over: a.over || "", q_why: (a.why || []).join(","), q_feel: a.feel || "", q_used: a.used || "",
       ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
       q_age: a.age || "", q_gender: a.gender || "", q_freq: a.freq || "", q_comment: a.comment || "",

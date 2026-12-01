@@ -211,7 +211,7 @@ body.clean .toolbar, body.clean .dl { display: none; }
         s += mark(g, x(m), y0 + dy, 5.5, 1) + txt(x(Math.min(hi, ci[1])) + 8, y0 + dy + 4, fx(m, 2), { size: 12, fill: C.mute });
       });
     });
-    s += txt((L + W - R) / 2, H - 6, t("1 = ไม่เห็นด้วยอย่างยิ่ง · 7 = เห็นด้วยอย่างยิ่ง", "1 = strongly disagree · 7 = strongly agree"), { anchor: "middle" });
+    s += txt((L + W - R) / 2, H - 6, t(`1 = ไม่เห็นด้วยอย่างยิ่ง · ${hi} = เห็นด้วยอย่างยิ่ง`, `1 = strongly disagree · ${hi} = strongly agree`), { anchor: "middle" });
     return s + "</svg>";
   }
 
@@ -311,13 +311,14 @@ body.clean .toolbar, body.clean .dl { display: none; }
 
       `<h2><span class="num">5</span>${t("การรับรู้การตัดสินใจ (RQ2) และการใช้งาน (RQ3)", "Perceived decision-making (RQ2) and usability (RQ3)")}</h2>`,
       figure(likertPlot([
-          { name: [t("ตัดสินใจเอง", "Autonomy"), t("(autonomy)", "(2 items)")], on: autoOn, off: autoOff },
-          { name: [t("ถูกกดดัน", "Pressure"), t("(pressure)", "(2 items)")], on: pressOn, off: pressOff },
-          { name: [t("ตะกร้าตรงกับ", "Cart matched"), t("ที่ตั้งใจ", "my intention")], on: col("on", "match3"), off: col("off", "match3") },
-          { name: [t("พอใจกับ", "Satisfied with"), t("สิ่งที่ซื้อ", "my purchase")], on: col("on", "sat"), off: col("off", "sat") }
-        ], 1, 7, "perception ratings"),
-        t("ค่าเฉลี่ยคะแนนการรับรู้หลังการซื้อ พร้อมช่วงความเชื่อมั่น 95% (มาตรวัด 1–7) Autonomy และ Pressure เป็นค่าเฉลี่ยของสองข้อคำถาม",
-          "Mean post-purchase ratings with 95% confidence intervals (1–7). Autonomy and Pressure each average two items.")),
+          { name: [t("ความรู้สึกเป็นอิสระ", "Perceived"), t("(autonomy, 4 ข้อ)", "autonomy (4 items)")], on: autoOn, off: autoOff },
+          { name: [t("ความพอใจในการ", "Choice"), t("ตัดสินใจ (5 ข้อ)", "satisfaction (5 items)")], on: col("on", "sat"), off: col("off", "sat") }
+        ], 1, 5, "perception ratings"),
+        t("ค่าเฉลี่ยความรู้สึกเป็นอิสระในการตัดสินใจ (autonomy subscale ของ BPNES; Vlachopoulos & Michailidou, 2006 ปรับตาม Wachner et al., 2021) และความพอใจในการตัดสินใจ (ดัดแปลงจาก Decision Regret Scale; Brehaut et al., 2003) พร้อมช่วงความเชื่อมั่น 95% มาตรวัด 1–5",
+          "Mean perceived autonomy (BPNES autonomy subscale; Vlachopoulos & Michailidou, 2006, as adapted by Wachner et al., 2021) and choice satisfaction (adapted from the Decision Regret Scale; Brehaut et al., 2003), with 95% confidence intervals; 1–5 scale.")),
+      figure(boxPanel([{ key: "on", name: "ON", xs: pressOn }, { key: "off", name: "OFF", xs: pressOff }],
+        { min: 0, max: 100, axis: t("ความกดดันให้ซื้อมากกว่าที่ตั้งใจ (0 = ไม่มีเลย, 100 = มากที่สุด)", "Experienced pressure to buy more than intended (0 = none, 100 = extreme)"), label: "pressure" }),
+        t("ความกดดันที่รู้สึกระหว่างเลือกซื้อ วัดด้วยแถบเลื่อนข้อเดียวตามแบบของ Wachner et al. (2021)", "Experienced pressure while shopping, single 0–100 slider following Wachner et al. (2021).")),
       sus.length ? figure(boxPanel([{ key: "on", name: "ON", xs: sus }],
         { min: 0, max: 100, ref: 70, refLabel: t("เกณฑ์ 70", "threshold 70"), noLegend: true, axis: t("คะแนน SUS (0–100)", "SUS score (0–100)"), label: "SUS" }),
         t(`คะแนน System Usability Scale ของน้องคิด จากผู้เข้าร่วมกลุ่ม ON ที่ใช้งานจริง (n = ${sus.length}) ค่าเฉลี่ย ${fx(mean(sus))} (SD ${fx(sd(sus))}; 95% CI [${fx(susCI[0])}, ${fx(susCI[1])}]) เส้นประคือเกณฑ์ 70`,
@@ -338,10 +339,10 @@ body.clean .toolbar, body.clean .dl { display: none; }
         contRow(t("เวลาซื้อทั้งหมด (วินาที), Mdn [IQR]", "Shopping time (s), Mdn [IQR]"), ...both("dur")) +
         contRow(t("เวลาที่หน้าตะกร้า (วินาที), Mdn [IQR]", "Time on cart page (s), Mdn [IQR]"), ...both("cart")) +
         propRow(t("เอาของออกจากตะกร้า ≥ 1 ครั้ง", "Removed ≥ 1 item from cart"), G.on.map(r => r.removes > 0), G.off.map(r => r.removes > 0)) +
-        sec(t("การรับรู้ (1–7), M (SD)", "Perception (1–7), M (SD)")) +
-        contRow("Autonomy", autoOn, autoOff, "m") +
-        contRow("Pressure", pressOn, pressOff, "m") +
-        contRow(t("ความพอใจ", "Satisfaction"), ...both("sat"), "m"),
+        sec(t("การรับรู้, M (SD)", "Perception, M (SD)")) +
+        contRow(t("ความรู้สึกเป็นอิสระ (1–5)", "Perceived autonomy (1–5)"), autoOn, autoOff, "m") +
+        contRow(t("ความกดดัน (0–100)", "Experienced pressure (0–100)"), pressOn, pressOff, "m") +
+        contRow(t("ความพอใจในการตัดสินใจ (1–5)", "Choice satisfaction (1–5)"), ...both("sat"), "m"),
         t(`หมายเหตุ. ตัวแปรต่อเนื่องทดสอบด้วย Mann-Whitney U (r = rank-biserial correlation ค่าบวกหมายถึง ON สูงกว่า) สัดส่วนทดสอบด้วย Fisher's exact test (OR = odds ratio ของ ON เทียบกับ OFF) คำนวณเมื่อมีอย่างน้อย ${MIN_N} คนต่อกลุ่ม ความหมายของ † ‡ § ดูในภาพที่ 2 และ 3`,
           `Note. Continuous measures: Mann-Whitney U (r = rank-biserial correlation; positive means ON higher). Proportions: Fisher's exact test (OR = odds ratio, ON vs OFF). Computed when each group has at least ${MIN_N} participants. † ‡ § as defined in Figures 2 and 3.`))
     ].join("");
@@ -382,8 +383,8 @@ body.clean .toolbar, body.clean .dl { display: none; }
         unaware: extra && r() < (on ? 0.2 : 0.5) ? 1 : 0, dur: 40 + r() * (on ? 120 : 80), cart: 8 + r() * (on ? 40 : 20),
         removes: r() < (on ? 0.4 : 0.12) ? 1 : 0, offShown: 1, offYes: r() < (on ? 0.35 : 0.6) ? 1 : 0,
         box: r() < 0.4 ? 1 : 0, upsize: r() < (on ? 0.5 : 0.8) ? 1 : 0, vouch: r() < 0.5 ? 1 : 0, disc: r() < 0.4 ? 1 : 0,
-        auto: Math.min(7, Math.max(1, (on ? 5.6 : 4.9) + (r() - 0.5) * 2.5)), match3: Math.round(on ? 5 + r() * 2 : 3 + r() * 3),
-        press: Math.min(7, Math.max(1, (on ? 2.6 : 3.8) + (r() - 0.5) * 3)), sat: Math.round(4 + r() * 3),
+        auto: Math.min(5, Math.max(1, (on ? 4.1 : 3.6) + (r() - 0.5) * 1.8)),
+        press: Math.round(Math.min(100, Math.max(0, (on ? 25 : 45) + (r() - 0.5) * 60))), sat: Math.min(5, Math.max(1, 3.8 + (r() - 0.5) * 1.6)),
         used: on ? (r() < 0.75 ? "used" : "saw") : "", assist: on ? "yes" : "", sus: on ? Math.round(55 + r() * 40) : null,
         freq: r() < 0.5 ? "weekly+" : "monthly" });
     }
