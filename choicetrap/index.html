@@ -1330,8 +1330,8 @@
   let cartPhase = dynamic ? 0 : 2;
   const onCart = /^\/(cart|checkout)/.test(location.pathname);
   if (dynamic && onCart) {
-    setTimeout(() => { cartPhase = 1; render(); }, 2000);
-    setTimeout(() => { cartPhase = 2; render(); }, 3500);
+    setTimeout(() => { cartPhase = 1; render(); }, 600);
+    setTimeout(() => { cartPhase = 2; render(); }, 1200);
   } else if (dynamic) {
     setTimeout(() => { menuReady = true; render(); }, 2500);
     setTimeout(() => { MENU.push(...LATER); render(); }, 6000);
