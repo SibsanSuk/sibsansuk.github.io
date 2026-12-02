@@ -19,9 +19,11 @@
 (() => {
   "use strict";
   const CFG = window.__CT_STUDY_CONFIG || {};
-  const ENDPOINT = CFG.endpoint || "";
+  // Show mode (choicetrap/demo/): same flow for presenting, nothing is sent, no consent or survey.
+  const SHOW = CFG.mode === "show";
+  const ENDPOINT = SHOW ? "" : (CFG.endpoint || "");
   const VERSION = CFG.version || "study-1";
-  const SKEY = "choicetrap-study:session";
+  const SKEY = SHOW ? "choicetrap-show:session" : "choicetrap-study:session";
   const BKEY = "choicetrap-study:backup";  // every finished session, kept on this device
   const QKEY = "choicetrap-study:outbox";  // finished sessions not yet sent
   const shopPrefix = "thinkagain-single:" + location.pathname + ":";
@@ -152,7 +154,7 @@
     .ct-admin td, .ct-admin th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
   `;
   function mountPage(html) {
-    document.title = "The Choice Trap · การทดลอง";
+    document.title = SHOW ? "The Choice Trap · เดโม" : "The Choice Trap · การทดลอง";
     const st = document.createElement("style");
     st.textContent = css;
     document.head.appendChild(st);
@@ -184,7 +186,26 @@
   const plan = {};
 
   // Two short screens: 1) welcome + consent, 2) plan the dinner.
+  function renderShowStart() {
+    const off = (params.get("g") || "").toLowerCase() === "off";
+    mountPage(`
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🍽️</div>
+        <h1>The Choice Trap</h1>
+        <p class="ct-big">สั่งมื้อเย็นจากร้านที่ชวนซื้อเพิ่ม<br>ให้ “น้องคิด” ช่วยเทียบกับที่ตั้งใจ</p>
+        <p class="ct-muted">เดโม · ไม่มีการจ่ายเงินจริง · ไม่เก็บข้อมูล</p>
+        <label class="ct-check ct-agree"><input type="checkbox" id="ct-helper"${off ? "" : " checked"}> เปิดน้องคิด</label>
+        <button class="ct-btn" id="ct-go">เริ่ม</button>
+      </div>`);
+    document.getElementById("ct-go").addEventListener("click", () => {
+      showGroup = document.getElementById("ct-helper").checked ? "on" : "off";
+      renderPlan();
+    });
+  }
+  let showGroup = "on";
+
   function renderStart() {
+    if (SHOW) { renderShowStart(); return; }
     mountPage(`
       <div class="ct-card ct-center">
         <div class="ct-hero" aria-hidden="true">🍽️</div>
@@ -251,6 +272,7 @@
 
   // Balanced assignment from the Apps Script (permuted blocks); random if it cannot be reached.
   async function assignGroup() {
+    if (SHOW) return { group: showGroup, assigned: "show" };
     const asked = (params.get("g") || "").toLowerCase();
     if (asked === "on" || asked === "off") return { group: asked, assigned: "url" };
     if (ENDPOINT) {
@@ -412,7 +434,33 @@
   // ---------- Order success (between paying and the survey) ----------
   // Deliberately shows no item list or plan comparison: the survey then asks how the order
   // compared with the plan, and a receipt here would answer that question for them.
+  function renderShowSuccess() {
+    const cart = (s.result && s.result.cart) || [];
+    const planBaht = s.plan.reduce((t, p) => t + p.price * p.qty, 0);
+    const paidFood = cart.reduce((t, l) => t + l.unit * l.qty, 0);
+    const diff = paidFood - planBaht;
+    mountPage(`
+      <div class="ct-card ct-success">
+        <div class="ct-bag" aria-hidden="true">🛍️</div>
+        <h1>สั่งสำเร็จ!</h1>
+        <p class="ct-big">มื้อเย็นพร้อมกลับบ้านแล้ว</p>
+        <div class="ct-task" style="text-align:left">
+          <div>ตั้งใจ: ${esc(s.plan.map(p => p.name + (p.qty > 1 ? " ×" + p.qty : "")).join(", "))} · <b style="display:inline;font-size:inherit">${baht(planBaht)}</b></div>
+          <div>ค่าอาหารที่สั่งจริง: <b style="display:inline;font-size:inherit">${baht(paidFood)}</b>
+            ${diff > 0 ? `<span class="ct-err">(เกิน ${baht(diff)})</span>` : diff < 0 ? `<span class="ct-ok">(น้อยกว่า ${baht(-diff)})</span>` : `<span class="ct-ok">(ตรงตามแผน)</span>`}</div>
+          <div class="ct-muted" style="margin-top:6px">${s.group === "on" ? "รอบนี้เปิดน้องคิด" : "รอบนี้ไม่มีน้องคิด"} · ใช้เวลา ${Math.round((s.payAt || 0) / 1000)} วินาที</div>
+        </div>
+        <button class="ct-btn" id="ct-again">ลองอีกครั้ง</button>
+      </div>`);
+    confetti();
+    document.getElementById("ct-again").addEventListener("click", () => {
+      try { localStorage.removeItem(SKEY); } catch {}
+      location.replace(urlWith(null));
+    });
+  }
+
   function renderSuccess() {
+    if (SHOW) { renderShowSuccess(); return; }
     mountPage(`
       <div class="ct-card ct-success">
         <div class="ct-bag" aria-hidden="true">🛍️</div>
@@ -737,7 +785,7 @@
   }
 
   // ---------- Route ----------
-  if (params.has("admin")) renderAdmin();
+  if (params.has("admin") && !SHOW) renderAdmin();
   else if (!s || !s.phase) renderStart();
   else if (s.phase === "shopping") watchShopping();
   else if (s.phase === "survey") (s.surveyAt ? renderSurvey() : renderSuccess());

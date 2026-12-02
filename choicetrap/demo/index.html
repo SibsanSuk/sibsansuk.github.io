@@ -3,14 +3,798 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <meta name="description" content="ทดลอง ThinkAgain ผู้ช่วยทบทวนก่อนซื้อ โดยไม่ต้องติดตั้ง Extension">
-<title>ThinkAgain Demo</title>
+<title>The Choice Trap · เดโม</title>
 <style id="shop-style"></style>
 </head>
 <body>
 <noscript>โปรดเปิด JavaScript เพื่อทดลอง ThinkAgain</noscript>
+<script>window.__CT_STUDY_CONFIG = {"mode": "show", "version": "show"};</script>
+<script>
+// The Choice Trap — research layer for the food-shop demo.
+// Runs before the shop script. Phases: start → shopping → survey → done.
+// Shop and companion code are unchanged; the build adds two guards that read
+// window.__CT_STUDY (shop runs only while shopping; companion is skipped for group "off").
+(() => {
+  "use strict";
+  const CFG = window.__CT_STUDY_CONFIG || {};
+  // Show mode (choicetrap/demo/): same flow for presenting, nothing is sent, no consent or survey.
+  const SHOW = CFG.mode === "show";
+  const ENDPOINT = SHOW ? "" : (CFG.endpoint || "");
+  const VERSION = CFG.version || "study-1";
+  const SKEY = SHOW ? "choicetrap-show:session" : "choicetrap-study:session";
+  const BKEY = "choicetrap-study:backup";  // every finished session, kept on this device
+  const QKEY = "choicetrap-study:outbox";  // finished sessions not yet sent
+  const shopPrefix = "thinkagain-single:" + location.pathname + ":";
+  const params = new URLSearchParams(location.search);
+  const route = (params.get("demo") || "/menu").replace(/\/+$/, "") || "/menu";
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+  };
+  const shopGet = (k, d) => store.get(shopPrefix + k, d);
+
+  let s = store.get(SKEY, null);
+  const save = () => store.set(SKEY, s);
+  const rel = () => (s ? Date.now() - s.t0 : 0);
+  const log = (type, data) => {
+    if (!s || s.phase !== "shopping") return;
+    s.events.push([rel(), type, data === undefined ? null : data]);
+    save();
+  };
+
+  window.__CT_STUDY = Object.freeze({ shopping: !!s && s.phase === "shopping", group: s ? s.group : null });
+
+  // ---------- URL helpers ----------
+  function urlWith(demo) {
+    const u = new URL(location.href);
+    u.searchParams.delete("demo");
+    if (demo) u.searchParams.set("demo", demo);
+    return u.href;
+  }
+  function uid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  // ---------- Styles for study screens ----------
+  const css = `
+    :root { --ink:#111827; --text2:#4B5563; --line:#E6E8EC; --brand:#6D4AFF; --brand2:#5A37F0; --soft:#F1EDFF; --bg:#F5F6F8; --card:#fff; --warn:#B45309; }
+    .ct-page { min-height:100vh; margin:0; background:var(--bg); color:var(--ink);
+      font:16px/1.65 "Sukhumvit Set","Noto Sans Thai","IBM Plex Sans Thai",system-ui,sans-serif; }
+    .ct-wrap { max-width:640px; margin:0 auto; padding:32px 16px 64px; display:grid; gap:16px; }
+    .ct-card { background:var(--card); border-radius:18px; padding:24px; box-shadow:0 16px 40px -20px rgba(17,24,39,.25); }
+    .ct-card h1 { margin:0 0 4px; font-size:24px; line-height:1.3; }
+    .ct-card h2 { margin:0 0 10px; font-size:18px; }
+    .ct-muted { color:var(--text2); font-size:14px; margin:0; }
+    .ct-task { background:var(--soft); border-radius:14px; padding:18px; margin:16px 0; }
+    .ct-task b { display:block; font-size:21px; line-height:1.4; margin:6px 0; }
+    .ct-task .ct-emoji { font-size:34px; line-height:1; }
+    .ct-plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .ct-item { display:grid; grid-template-columns:44px 1fr; grid-template-rows:auto auto; gap:6px 8px; align-items:center;
+      border:1.5px solid var(--line); border-radius:14px; padding:8px; background:#fff; }
+    .ct-item.on { border-color:var(--brand); background:var(--soft); }
+    .ct-pic { position:relative; width:44px; height:44px; border-radius:10px; overflow:hidden; background:#FFF3D9;
+      display:grid; place-items:center; font-size:26px; }
+    .ct-pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .ct-name { font-size:14px; font-weight:600; line-height:1.3; }
+    .ct-name small { display:block; font-weight:400; color:var(--text2); }
+    .ct-step { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .ct-step button { width:32px; height:32px; border-radius:10px; border:0; background:#EEF0F4; font:inherit; font-size:18px; font-weight:700; cursor:pointer; color:var(--ink); }
+    .ct-item.on .ct-step button[data-d="1"] { background:var(--brand); color:#fff; }
+    .ct-step b { min-width:14px; text-align:center; }
+    .ct-plan-sum { font-size:14px; font-weight:600; color:var(--brand2); margin:10px 0 0; }
+    @media (max-width:300px) { .ct-plan { grid-template-columns:1fr; } }
+    .ct-planbar { position:sticky; bottom:0; background:linear-gradient(transparent, #fff 14px); padding:18px 0 4px; margin:0 -4px; }
+    .ct-planbar .ct-btn { margin-top:8px; }
+    .ct-center { text-align:center; }
+    .ct-hero { font-size:64px; line-height:1; margin-bottom:8px; }
+    .ct-more { margin:18px 0 6px; font-size:14px; color:var(--text2); text-align:left; }
+    .ct-more summary { cursor:pointer; color:var(--brand); font-weight:600; text-align:center; list-style-position:inside; }
+    .ct-more p { margin:8px 0 0; }
+    .ct-agree { justify-content:center; margin-top:14px; font-size:17px; }
+    .ct-survey { min-height:60vh; display:flex; flex-direction:column; }
+    .ct-progress { height:6px; border-radius:99px; background:var(--line); overflow:hidden; }
+    .ct-progress i { display:block; height:100%; background:var(--brand); border-radius:99px; transition:width .3s ease; }
+    .ct-qhead { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text2); margin:8px 0 18px; min-height:28px; }
+    .ct-back { border:0; background:none; font:inherit; color:var(--brand); cursor:pointer; padding:4px 0; }
+    .ct-kicker { margin:0 0 6px; font-size:14px; color:var(--text2); }
+    .ct-qtext { font-size:22px !important; line-height:1.45 !important; margin:0 0 24px !important; }
+    .ct-scale { display:grid; gap:6px; }
+    .ct-scale7 { grid-template-columns:repeat(7,1fr); }
+    .ct-scale5 { grid-template-columns:repeat(5,1fr); }
+    .ct-scale button { aspect-ratio:1; max-height:56px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:18px; font-weight:700; color:var(--ink); cursor:pointer; }
+    .ct-scale button.on, .ct-choices button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+    .ct-choices { display:grid; gap:10px; }
+    .ct-choices button { text-align:left; padding:16px 18px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:17px; color:var(--ink); cursor:pointer; }
+    .ct-survey textarea { width:100%; box-sizing:border-box; font:inherit; border:1.5px solid var(--line); border-radius:14px; padding:12px; }
+    .ct-survey .ct-btn { margin-top:auto; }
+    .ct-slider { display:grid; gap:14px; padding:8px 0; }
+    .ct-slider output { text-align:center; font-size:34px; font-weight:800; color:var(--brand); min-height:44px; }
+    .ct-slider.untouched output { font-size:16px; font-weight:500; color:var(--text2); }
+    .ct-slider input { width:100%; height:36px; accent-color:var(--brand); }
+    .ct-slider.untouched input { accent-color:var(--line); }
+    .ct-slider.untouched input::-webkit-slider-thumb { opacity:0; }
+    .ct-slider.untouched input::-moz-range-thumb { opacity:0; }
+    .ct-survey .ct-ends { margin-top:8px; }
+    @media (hover:hover) { .ct-scale button:hover:not(.on), .ct-choices button:hover:not(.on) { border-color:var(--brand); } }
+    .ct-success { text-align:center; padding:40px 24px; }
+    .ct-success h1 { font-size:30px; margin-top:8px; }
+    .ct-big { font-size:19px; font-weight:600; margin:4px 0; }
+    .ct-bag { font-size:72px; line-height:1; animation:ct-pop .6s cubic-bezier(.2,.9,.3,1.3) both; }
+    @keyframes ct-pop { from { transform:scale(.3) translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .ct-bag { animation:none; } }
+    .ct-consent { font-size:14px; color:var(--text2); border-top:1px solid var(--line); padding-top:14px; margin-top:6px; }
+    .ct-consent ul { margin:6px 0 12px; padding-left:20px; }
+    .ct-check { display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink); cursor:pointer; }
+    .ct-check input { width:20px; height:20px; margin-top:3px; accent-color:var(--brand); flex:none; }
+    .ct-btn { display:block; width:100%; margin-top:18px; border:0; border-radius:16px; padding:18px; font:inherit; font-size:22px; font-weight:800;
+      background:var(--brand); color:#fff; cursor:pointer; box-shadow:0 12px 24px -12px rgba(109,74,255,.9); }
+    .ct-btn:hover:not(:disabled) { background:var(--brand2); }
+    .ct-btn:disabled { background:#C9C2EA; box-shadow:none; cursor:not-allowed; }
+    .ct-btn.ct-small { font-size:16px; padding:12px; font-weight:700; }
+    .ct-btn.ct-ghost { background:transparent; color:var(--brand); box-shadow:none; border:1px solid var(--line); }
+    .ct-q { padding:14px 0; border-top:1px solid var(--line); }
+    .ct-q:first-of-type { border-top:0; }
+    .ct-q > p { margin:0 0 8px; font-weight:600; }
+    .ct-q.ct-missing > p { color:#C2410C; }
+    .ct-likert { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .ct-likert label { display:grid; justify-items:center; gap:2px; font-size:13px; color:var(--text2); cursor:pointer; }
+    .ct-likert input { width:22px; height:22px; accent-color:var(--brand); margin:0; }
+    .ct-ends { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-top:4px; }
+    .ct-opts { display:grid; gap:6px; }
+    .ct-opts label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+    .ct-opts input { width:18px; height:18px; margin-top:4px; accent-color:var(--brand); flex:none; }
+    .ct-q textarea, .ct-q input[type=text] { width:100%; box-sizing:border-box; font:inherit; border:1px solid var(--line); border-radius:10px; padding:10px; }
+    .ct-err { color:#C2410C; font-weight:600; }
+    .ct-ok { color:#0E7C66; font-weight:600; }
+    .ct-admin table { width:100%; border-collapse:collapse; font-size:13px; }
+    .ct-admin td, .ct-admin th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  `;
+  function mountPage(html) {
+    document.title = SHOW ? "The Choice Trap · เดโม" : "The Choice Trap · การทดลอง";
+    const st = document.createElement("style");
+    st.textContent = css;
+    document.head.appendChild(st);
+    document.body.className = "ct-page";
+    document.body.innerHTML = `<div class="ct-wrap">${html}</div>`;
+    window.scrollTo(0, 0);
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- Start: plan the dinner, consent, start ----------
+  // Same names and regular prices as the shop, shown plainly (no badges, strike prices or timers).
+  const MENU = [
+    { id: "box", name: "ชุดสุดคุ้ม ThinkBox", desc: "เบอร์เกอร์ไก่กรอบ + เฟรนช์ฟรายส์ + น้ำอัดลม", price: 139, emoji: "🍱" },
+    { id: "burger", name: "เบอร์เกอร์ไก่กรอบ", desc: "ไม่มีเครื่องเคียง", price: 89, emoji: "🍔" },
+    { id: "chicken", name: "ไก่ทอด", desc: "1 ชิ้น สูตรกรอบ", price: 45, emoji: "🍗" },
+    { id: "fries", name: "เฟรนช์ฟรายส์", desc: "ขนาดปกติ", price: 39, emoji: "🍟" },
+    { id: "drink", name: "น้ำอัดลม", desc: "1 แก้ว", price: 25, emoji: "🥤" },
+    { id: "pie", name: "พายแอปเปิล", desc: "อบร้อน ๆ", price: 29, emoji: "🥧" },
+    { id: "thaitea", name: "ชาไทยไข่มุก", desc: "แก้วใหญ่ หวานมัน", price: 35, emoji: "🧋" },
+    { id: "icecream", name: "ไอศกรีมวานิลลา", desc: "1 ถ้วย", price: 29, emoji: "🍨" }
+  ];
+  const PHOTOS = {
+    box: "1594212699903-ec8a3eca50f5", burger: "1606755962773-d324e0a13086", chicken: "1626082927389-6cd097cdc6ec",
+    fries: "1630384060421-cb20d0e0649d", drink: "1513558161293-cdaf765ed2fd", pie: "1621743478914-cc8a86d7e7b5",
+    thaitea: "1558857563-b371033873b8", icecream: "1570197788417-0e82375c9371"
+  };
+  const photo = id => `https://images.unsplash.com/photo-${PHOTOS[id]}?w=240&h=180&fit=crop&q=70&auto=format`;
+  const baht = n => "฿" + n.toLocaleString("th-TH");
+  const plan = {};
+
+  // Two short screens: 1) welcome + consent, 2) plan the dinner.
+  function renderShowStart() {
+    const off = (params.get("g") || "").toLowerCase() === "off";
+    mountPage(`
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🍽️</div>
+        <h1>The Choice Trap</h1>
+        <p class="ct-big">สั่งมื้อเย็นจากร้านที่ชวนซื้อเพิ่ม<br>ให้ “น้องคิด” ช่วยเทียบกับที่ตั้งใจ</p>
+        <p class="ct-muted">เดโม · ไม่มีการจ่ายเงินจริง · ไม่เก็บข้อมูล</p>
+        <label class="ct-check ct-agree"><input type="checkbox" id="ct-helper"${off ? "" : " checked"}> เปิดน้องคิด</label>
+        <button class="ct-btn" id="ct-go">เริ่ม</button>
+      </div>`);
+    document.getElementById("ct-go").addEventListener("click", () => {
+      showGroup = document.getElementById("ct-helper").checked ? "on" : "off";
+      renderPlan();
+    });
+  }
+  let showGroup = "on";
+
+  function renderStart() {
+    if (SHOW) { renderShowStart(); return; }
+    mountPage(`
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🍽️</div>
+        <h1>ทดลองสั่งมื้อเย็น</h1>
+        <p class="ct-big">สั่งมื้อเย็นเล็ก ๆ กลับบ้าน<br>จากร้านออนไลน์สมมติ</p>
+        <p class="ct-muted">ประมาณ 5 นาที · ไม่มีการจ่ายเงินจริง</p>
+        <details class="ct-more"><summary>ข้อมูลที่เก็บ</summary>
+          <p>ระบบบันทึกสิ่งที่คุณกด สินค้าที่เลือก เวลาที่ใช้ และคำตอบ โดยไม่เก็บชื่อหรือข้อมูลที่ระบุตัวตน ใช้เพื่อการวิจัยของทีม CPSU Ubiquitous Lab เท่านั้น หยุดได้ทุกเมื่อโดยปิดหน้านี้</p>
+        </details>
+        <label class="ct-check ct-agree"><input type="checkbox" id="ct-agree"> ยินยอมเข้าร่วม</label>
+        <button class="ct-btn" id="ct-go" disabled>ต่อไป</button>
+      </div>`);
+    const agree = document.getElementById("ct-agree");
+    const go = document.getElementById("ct-go");
+    agree.addEventListener("change", () => { go.disabled = !agree.checked; });
+    go.addEventListener("click", renderPlan);
+  }
+
+  function renderPlan() {
+    mountPage(`
+      <div class="ct-card">
+        <h1>มื้อเย็นนี้ ตั้งใจจะสั่งอะไร?</h1>
+        <p class="ct-muted">สำหรับคุณคนเดียว กด + เพื่อเลือก</p>
+        <div class="ct-plan" style="margin-top:14px">
+          ${MENU.map(m => `<div class="ct-item" data-id="${m.id}">
+            <span class="ct-pic" aria-hidden="true">${m.emoji}<img src="${photo(m.id)}" alt="" onerror="this.remove()"></span>
+            <span class="ct-name">${m.name}<small>${baht(m.price)}</small></span>
+            <span class="ct-step"><button type="button" data-d="-1" aria-label="ลด ${m.name}">−</button><b>${plan[m.id] || 0}</b><button type="button" data-d="1" aria-label="เพิ่ม ${m.name}">+</button></span>
+          </div>`).join("")}
+        </div>
+        <div class="ct-planbar">
+          <p class="ct-plan-sum" id="ct-sum"></p>
+          <button class="ct-btn" id="ct-start" disabled>เข้าร้าน</button>
+          <p class="ct-muted ct-center" style="margin-top:8px">ในร้านสั่งได้ตามใจ เสร็จแล้วกด <b>ชำระเงิน</b> ในตะกร้า</p>
+        </div>
+      </div>`);
+    const btn = document.getElementById("ct-start");
+    const planned = () => MENU.filter(m => plan[m.id] > 0);
+    const update = () => {
+      const items = planned();
+      const total = items.reduce((t, m) => t + m.price * plan[m.id], 0);
+      document.getElementById("ct-sum").textContent = items.length
+        ? items.map(m => m.name + (plan[m.id] > 1 ? " ×" + plan[m.id] : "")).join(", ") + " · " + baht(total)
+        : "ยังไม่ได้เลือก";
+      btn.disabled = !items.length;
+      document.querySelectorAll(".ct-item").forEach(r => r.classList.toggle("on", plan[r.dataset.id] > 0));
+    };
+    update();
+    document.querySelector(".ct-plan").addEventListener("click", e => {
+      const b = e.target.closest("button[data-d]");
+      if (!b) return;
+      const row = b.closest(".ct-item");
+      const id = row.dataset.id;
+      plan[id] = Math.max(0, Math.min(9, (plan[id] || 0) + +b.dataset.d));
+      row.querySelector("b").textContent = plan[id];
+      update();
+    });
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      btn.textContent = "กำลังเตรียมร้าน…";
+      start(planned().map(m => ({ id: m.id, name: m.name, qty: plan[m.id], price: m.price })));
+    });
+  }
+
+  // Balanced assignment from the Apps Script (permuted blocks); random if it cannot be reached.
+  async function assignGroup() {
+    if (SHOW) return { group: showGroup, assigned: "show" };
+    const asked = (params.get("g") || "").toLowerCase();
+    if (asked === "on" || asked === "off") return { group: asked, assigned: "url" };
+    if (ENDPOINT) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 6000);
+        const r = await fetch(ENDPOINT + "?action=assign", { signal: ctl.signal });
+        clearTimeout(timer);
+        const j = await r.json();
+        if (j && (j.group === "on" || j.group === "off")) return { group: j.group, assigned: "block", slot: j.n };
+      } catch { /* fall back below */ }
+    }
+    return { group: Math.random() < 0.5 ? "on" : "off", assigned: "random" };
+  }
+
+  // Same rule as the companion's ta.intent.siteKey, so a seeded intention is found.
+  function siteKey(hostname) {
+    const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
+    if (!host.includes(".") || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("[")) return host;
+    const labels = host.split(".");
+    const lastTwo = labels.slice(-2).join(".");
+    return /^(?:co|or|ac|go|in|mi|net|com|org|edu|gov)\.(?:th|uk|jp|au|nz|sg|my|id|ph|vn|kr|in|za|br)$/.test(lastTwo)
+      ? labels.slice(-3).join(".") : lastTwo;
+  }
+
+  async function start(planItems) {
+    const { group, assigned, slot } = await assignGroup();
+    // Fresh shop + companion state for every participant.
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(shopPrefix)) localStorage.removeItem(k);
+      }
+    } catch { /* storage blocked: the shop still runs, but may carry old state */ }
+    // Group ON: the plan becomes น้องคิด's intention, so the helper does not ask for it again.
+    if (group === "on") {
+      store.set(shopPrefix + "thinkagain-demo:v1:food", {
+        intents: { [siteKey(location.hostname)]: { items: planItems.map(p => ({ name: p.name, qty: p.qty, price: p.price })), budget: null, setAt: Date.now() } }
+      });
+    }
+    s = {
+      v: VERSION, id: uid(), participant: (params.get("p") || "").slice(0, 40),
+      group, assigned, slot: slot || "", plan: planItems,
+      t0: Date.now(), startedAt: new Date().toISOString(), phase: "shopping", events: [],
+      device: { ua: navigator.userAgent, w: innerWidth, h: innerHeight, touch: navigator.maxTouchPoints > 0, lang: navigator.language }
+    };
+    if (!save()) { alert("เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ (อาจเป็นโหมดส่วนตัว) กรุณาเปิดในหน้าต่างปกติ"); return; }
+    location.replace(urlWith("/menu"));
+  }
+
+  // ---------- Shopping: logging ----------
+  function watchShopping() {
+    log("page", { route });
+    // Group ON: น้องคิด appears only on the cart page. On the menu it still runs, hidden, so it can
+    // note the persuasive techniques it later explains at the cart.
+    if (s.group === "on" && !/^\/(cart|checkout)/.test(route)) {
+      const st = document.createElement("style");
+      st.textContent = "thinkagain-companion { display: none !important; }";
+      document.head.appendChild(st);
+    }
+    const cartLine = i => { const c = shopGet("fixture-cart", []); return c[i] ? c[i].id : null; };
+
+    document.addEventListener("click", e => {
+      const t = e.target;
+      if (t && t.localName === "thinkagain-companion") { log("companion_click"); return; }
+      if (t && t.classList && t.classList.contains("offer-backdrop")) { log("offer", { resp: "backdrop" }); return; }
+      const b = t && t.closest ? t.closest("button, a") : null;
+      if (!b) return;
+      if (b.matches("#m > .pay > button") && /^\/(cart|checkout)/.test(route)) { finish(e); return; }
+      if (b.dataset.add) log("add", { id: b.dataset.add, at: route });
+      else if (b.dataset.d) log("qty", { i: +b.dataset.i, id: cartLine(+b.dataset.i), d: +b.dataset.d });
+      else if (b.dataset.v) log("voucher", { code: b.dataset.v, act: b.dataset.act });
+      else if (b.matches(".offer-yes")) log("offer", { resp: "yes" });
+      else if (b.matches(".offer-no")) log("offer", { resp: "no" });
+      else if (b.matches(".offer-close")) log("offer", { resp: "close" });
+      else if (b.localName === "a" && b.getAttribute("href")) log("nav", { to: b.getAttribute("href"), via: b.id || "" });
+      else log("click", { text: (b.textContent || "").trim().slice(0, 30) });
+    }, true);
+
+    document.addEventListener("submit", e => {
+      if (e.target.matches && e.target.matches(".code-form")) {
+        const v = e.target.querySelector("input[name=code]");
+        log("code", { value: v ? v.value.trim().slice(0, 20) : "" });
+      }
+    }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".offer-backdrop")) log("offer", { resp: "esc" }); }, true);
+    document.addEventListener("visibilitychange", () => log(document.hidden ? "hidden" : "visible"));
+
+    let companionSeen = false;
+    new MutationObserver(records => {
+      for (const r of records) for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.classList.contains("offer-backdrop")) {
+          const title = n.querySelector(".offer-head");
+          log("offer_shown", { title: title ? title.textContent.trim() : "" });
+        } else if (n.localName === "thinkagain-companion" && !companionSeen && /^\/(cart|checkout)/.test(route)) {
+          companionSeen = true;
+          log("companion_shown");
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  function finish(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const grand = document.querySelector("#m .summary .grand span:last-child");
+    const discounts = [...document.querySelectorAll("#m .summary .disc")].map(d => d.textContent.replace(/\s+/g, " ").trim());
+    log("pay", { at: route });
+    s.result = {
+      cart: shopGet("fixture-cart", []),
+      totalText: grand ? grand.textContent.trim() : null,
+      discounts,
+      vouchers: shopGet("vouchers", []),
+      companion: s.group === "on" ? shopGet("thinkagain-demo:v1:food", null) : null
+    };
+    s.payAt = rel();
+    s.phase = "survey";
+    save();
+    location.replace(urlWith(null));
+  }
+
+  // ---------- Survey ----------
+  // Autonomy: the four autonomy items of the BPNES (Vlachopoulos & Michailidou, 2006; English version
+  // Vlachopoulos et al., 2010: items 2, 5, 8, 11), applied to a purchase choice as in Wachner et al. (2021).
+  // Plain Thai, one idea per item: choices/interests, as I want, expression of self, chance to choose.
+  const AUTONOMY = [
+    ["auto1", "ของที่ฉันซื้อตรงกับสิ่งที่ฉันชอบและสนใจ"],
+    ["auto2", "ฉันได้ซื้อในแบบที่ฉันอยากซื้อจริง ๆ"],
+    ["auto3", "การเลือกครั้งนี้สะท้อนความเป็นตัวฉัน"],
+    ["auto4", "ฉันได้เลือกเองว่าจะซื้ออะไร"]
+  ];
+  // Pressure: Wachner et al. (2021) asked one pressure question; here as one agreement item on the same 5-point scale.
+  const PRESSURE = ["press", "ระหว่างเลือกซื้อ ฉันรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจ"];
+  // Satisfaction: one overall item adapted from the Decision Regret Scale (Brehaut et al., 2003).
+  const SATISFACTION = ["sat1", "โดยรวม ฉันพอใจกับสิ่งที่ฉันซื้อ"];
+  const SUS = [
+    "ฉันคิดว่าอยากใช้น้องคิดเป็นประจำ",
+    "ฉันรู้สึกว่าน้องคิดซับซ้อนเกินความจำเป็น",
+    "ฉันรู้สึกว่าน้องคิดใช้งานง่าย",
+    "ฉันคิดว่าต้องมีคนช่วยแนะนำจึงจะใช้น้องคิดได้",
+    "ฉันรู้สึกว่าฟังก์ชันต่าง ๆ ของน้องคิดทำงานเข้ากันได้ดี",
+    "ฉันรู้สึกว่าน้องคิดมีความไม่สอดคล้องกันมากเกินไป",
+    "ฉันคิดว่าคนส่วนใหญ่จะเรียนรู้วิธีใช้น้องคิดได้อย่างรวดเร็ว",
+    "ฉันรู้สึกว่าน้องคิดใช้งานยุ่งยาก",
+    "ฉันรู้สึกมั่นใจขณะใช้น้องคิด",
+    "ฉันต้องเรียนรู้หลายอย่างก่อนจะใช้น้องคิดได้"
+  ];
+  const REASONS = [
+    ["combo", "ข้อเสนอให้อัปเกรดเป็นชุด / ซื้อพ่วง"],
+    ["voucher", "โค้ดส่วนลด หรือยอดขั้นต่ำเพื่อส่งฟรี"],
+    ["badge", "ป้ายขายดี / ราคาที่ถูกขีดฆ่า"],
+    ["timer", "เวลาจำกัดของดีล"],
+    ["preset", "ตัวเลือกที่ร้านเลือกไว้ให้แล้ว"],
+    ["want", "อยากได้เองจริง ๆ"],
+    ["other", "อื่น ๆ"]
+  ];
+
+  // ---------- Order success (between paying and the survey) ----------
+  // Deliberately shows no item list or plan comparison: the survey then asks how the order
+  // compared with the plan, and a receipt here would answer that question for them.
+  function renderShowSuccess() {
+    const cart = (s.result && s.result.cart) || [];
+    const planBaht = s.plan.reduce((t, p) => t + p.price * p.qty, 0);
+    const paidFood = cart.reduce((t, l) => t + l.unit * l.qty, 0);
+    const diff = paidFood - planBaht;
+    mountPage(`
+      <div class="ct-card ct-success">
+        <div class="ct-bag" aria-hidden="true">🛍️</div>
+        <h1>สั่งสำเร็จ!</h1>
+        <p class="ct-big">มื้อเย็นพร้อมกลับบ้านแล้ว</p>
+        <div class="ct-task" style="text-align:left">
+          <div>ตั้งใจ: ${esc(s.plan.map(p => p.name + (p.qty > 1 ? " ×" + p.qty : "")).join(", "))} · <b style="display:inline;font-size:inherit">${baht(planBaht)}</b></div>
+          <div>ค่าอาหารที่สั่งจริง: <b style="display:inline;font-size:inherit">${baht(paidFood)}</b>
+            ${diff > 0 ? `<span class="ct-err">(เกิน ${baht(diff)})</span>` : diff < 0 ? `<span class="ct-ok">(น้อยกว่า ${baht(-diff)})</span>` : `<span class="ct-ok">(ตรงตามแผน)</span>`}</div>
+          <div class="ct-muted" style="margin-top:6px">${s.group === "on" ? "รอบนี้เปิดน้องคิด" : "รอบนี้ไม่มีน้องคิด"} · ใช้เวลา ${Math.round((s.payAt || 0) / 1000)} วินาที</div>
+        </div>
+        <button class="ct-btn" id="ct-again">ลองอีกครั้ง</button>
+      </div>`);
+    confetti();
+    document.getElementById("ct-again").addEventListener("click", () => {
+      try { localStorage.removeItem(SKEY); } catch {}
+      location.replace(urlWith(null));
+    });
+  }
+
+  function renderSuccess() {
+    if (SHOW) { renderShowSuccess(); return; }
+    mountPage(`
+      <div class="ct-card ct-success">
+        <div class="ct-bag" aria-hidden="true">🛍️</div>
+        <h1>สั่งสำเร็จ!</h1>
+        <p class="ct-big">มื้อเย็นของคุณพร้อมกลับบ้านแล้ว</p>
+        <p class="ct-muted">ขอบคุณที่ใช้บริการ ThinkBurger</p>
+        <button class="ct-btn" id="ct-next-q">ต่อไป</button>
+      </div>`);
+    confetti();
+    document.getElementById("ct-next-q").addEventListener("click", () => {
+      s.surveyAt = Date.now();
+      save();
+      renderSurvey();
+    });
+  }
+
+  function confetti() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas");
+    c.setAttribute("aria-hidden", "true");
+    Object.assign(c.style, { position: "fixed", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "10" });
+    document.body.appendChild(c);
+    const ctx = c.getContext("2d");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const resize = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize();
+    const colors = ["#6D4AFF", "#12B5B0", "#FFC21A", "#E63B2E", "#FF8A1F", "#9C86FF"];
+    const bits = [];
+    const burst = (x, dir) => {
+      for (let i = 0; i < 70; i++) {
+        const a = (dir > 0 ? -Math.PI / 3 : -2 * Math.PI / 3) + (Math.random() - 0.5) * 0.9;
+        const v = 9 + Math.random() * 9;
+        bits.push({ x, y: innerHeight * 0.75, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+          r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, color: colors[i % colors.length], life: 0 });
+      }
+    };
+    burst(0, 1); burst(innerWidth, -1);
+    setTimeout(() => { burst(0, 1); burst(innerWidth, -1); }, 350);
+    const t0 = performance.now();
+    const frame = now => {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const b of bits) {
+        b.vy += 0.32; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+        ctx.fillStyle = b.color; ctx.fillRect(-b.w / 2, -b.h / 2 * Math.abs(Math.cos(b.r * 2)), b.w, b.h * Math.abs(Math.cos(b.r * 2)) + 1);
+        ctx.restore();
+      }
+      if (now - t0 < 4200) requestAnimationFrame(frame); else c.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // One question per screen. Single-choice answers move on by themselves; answers are saved
+  // as they are given, so a reload resumes at the same question.
+  // longest=true counts the optional branches as if they will be shown, so the "x / y" total
+  // only ever shrinks while answering (a total that jumps from 13 to 23 feels discouraging).
+  function surveySteps(longest) {
+    const a = longest ? { over: "more", used: "used", ...s.answers } : (s.answers || {});
+    const steps = [];
+    const agree = "คุณเห็นด้วยกับประโยคนี้แค่ไหน";
+    [...AUTONOMY, PRESSURE, SATISFACTION].forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: agree, text }));
+    steps.push({ key: "over", kind: "radio", kicker: "เทียบกับแผนก่อนเข้าร้าน", text: "สิ่งที่คุณซื้อจริง…",
+      opts: [["less", "น้อยกว่าแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าแผน"], ["unsure", "ไม่แน่ใจ"]] });
+    if (a.over === "more" || a.over === "unsure")
+      steps.push({ key: "why", kind: "check", kicker: "เลือกได้หลายข้อ", text: "อะไรทำให้คุณซื้อเพิ่ม?", opts: REASONS });
+    steps.push({ key: "feel", kind: "radio", kicker: "เทียบกับสั่งออนไลน์ตามปกติ", text: "ครั้งนี้คุณรู้สึกว่า…",
+      opts: [["easier", "เลือกเองได้ง่ายขึ้น"], ["same", "เหมือนเดิม"], ["nudged", "ถูกชี้นำ"]] });
+    if (s.group === "on") {
+      steps.push({ key: "used", kind: "radio", kicker: "ผู้ช่วย “น้องคิด”", text: "คุณได้ใช้น้องคิดไหม?",
+        opts: [["used", "ใช้ / อ่านคำแนะนำ"], ["saw", "เห็น แต่ไม่ได้ใช้"], ["none", "ไม่เห็นเลย"]] });
+      // SUS only for people who used the helper; all 10 items, answered by first impression.
+      if (a.used === "used") SUS.forEach((text, i) => steps.push({ key: "sus" + (i + 1), kind: "likert", n: 5,
+        kicker: `ให้คะแนนน้องคิด (${i + 1}/10) · ตอบตามความรู้สึกแรก`, text }));
+    }
+    steps.push({ key: "age", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "อายุ",
+      opts: [["<19", "ต่ำกว่า 19"], ["19-22", "19–22"], ["23-29", "23–29"], ["30+", "30 ปีขึ้นไป"]] });
+    steps.push({ key: "gender", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "เพศ",
+      opts: [["male", "ชาย"], ["female", "หญิง"], ["other", "อื่น ๆ"], ["na", "ไม่ประสงค์ระบุ"]] });
+    steps.push({ key: "freq", kind: "radio", kicker: "เกี่ยวกับคุณ", text: "สั่งอาหารหรือซื้อของออนไลน์บ่อยแค่ไหน?",
+      opts: [["weekly+", "ทุกสัปดาห์"], ["monthly", "เดือนละครั้งสองครั้ง"], ["rarely", "นาน ๆ ครั้ง"], ["never", "แทบไม่เคย"]] });
+    steps.push({ key: "comment", kind: "text", kicker: "ข้อสุดท้าย (ไม่บังคับ)", text: "มีอะไรอยากบอกเพิ่มไหม?" });
+    return steps;
+  }
+
+  function renderSurvey() {
+    s.answers = s.answers || {};
+    const steps = surveySteps();
+    const i = Math.min(s.qi || 0, steps.length - 1);
+    const total = surveySteps(true).length; // equals steps.length once both branch questions are answered
+    const q = steps[i];
+    const a = s.answers;
+    const last = i === steps.length - 1;
+    let body = "";
+    if (q.kind === "likert") {
+      body = `<div class="ct-scale ct-scale${q.n}" role="radiogroup" aria-label="${esc(q.text)}">
+          ${Array.from({ length: q.n }, (_, k) => `<button type="button" data-v="${k + 1}" class="${a[q.key] == k + 1 ? "on" : ""}" aria-label="${k + 1}">${k + 1}</button>`).join("")}
+        </div><div class="ct-ends"><span>${q.n === 5 && !q.key.startsWith("sus") ? "ไม่เห็นด้วยอย่างยิ่ง" : "ไม่เห็นด้วยเลย"}</span><span>${q.n === 5 && !q.key.startsWith("sus") ? "เห็นด้วยอย่างยิ่ง" : "เห็นด้วยมาก"}</span></div>`;
+    } else if (q.kind === "slider") {
+      // No answer until the thumb is touched, so the starting position is not recorded as a rating.
+      const v = a[q.key];
+      body = `<div class="ct-slider${v === undefined ? " untouched" : ""}">
+          <output id="ct-sv">${v === undefined ? "แตะหรือเลื่อนบนแถบ" : v}</output>
+          <input type="range" id="ct-range" min="0" max="100" step="1" value="${v === undefined ? 50 : v}" aria-label="${esc(q.text)}">
+        </div><div class="ct-ends"><span>0 ไม่มีเลย</span><span>100 กดดันมากที่สุด</span></div>`;
+    } else if (q.kind === "radio" || q.kind === "check") {
+      const chosen = [].concat(a[q.key] || []);
+      body = `<div class="ct-choices">${q.opts.map(([v, t]) =>
+        `<button type="button" data-v="${v}" class="${chosen.includes(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    } else {
+      body = `<textarea id="ct-text" rows="4" maxlength="500" placeholder="พิมพ์ได้เลย หรือข้ามก็ได้">${esc(a[q.key] || "")}</textarea>`;
+    }
+    const needsButton = q.kind === "check" || q.kind === "text" || q.kind === "slider" || (last && a[q.key] !== undefined);
+    mountPage(`
+      <div class="ct-card ct-survey">
+        <div class="ct-progress" aria-hidden="true"><i style="width:${Math.round((i + 1) / total * 100)}%"></i></div>
+        <div class="ct-qhead">${i > 0 ? `<button type="button" class="ct-back" id="ct-back">‹ ย้อนกลับ</button>` : "<span></span>"}<span>${i + 1} / ${total}</span></div>
+        <p class="ct-kicker">${q.kicker}</p>
+        <h1 class="ct-qtext">${q.text}</h1>
+        ${body}
+        ${needsButton ? `<button class="ct-btn" id="ct-nextq"${q.kind === "slider" && a[q.key] === undefined ? " disabled" : ""}>${last ? "ส่งคำตอบ" : "ต่อไป"}</button>` : ""}
+      </div>`);
+    const go = dir => {
+      s.qi = i + dir;
+      save();
+      if (s.qi >= surveySteps().length) finishSurvey(); else renderSurvey();
+    };
+    const back = document.getElementById("ct-back");
+    if (back) back.addEventListener("click", () => go(-1));
+    const card = document.querySelector(".ct-survey");
+    card.addEventListener("click", e => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) return;
+      if (q.kind === "check") {
+        const set = new Set([].concat(a[q.key] || []));
+        set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+        a[q.key] = [...set];
+        b.classList.toggle("on");
+        save();
+        return;
+      }
+      a[q.key] = b.dataset.v;
+      // Changing a branching answer drops answers that no longer apply.
+      if (q.key === "used" && b.dataset.v !== "used") for (let k = 1; k <= 10; k++) delete a["sus" + k];
+      if (q.key === "over" && !["more", "unsure"].includes(b.dataset.v)) delete a.why;
+      save();
+      card.querySelectorAll("button[data-v]").forEach(x => x.classList.toggle("on", x === b));
+      if (last) { renderSurvey(); return; }
+      setTimeout(() => go(1), 220);
+    });
+    const range = document.getElementById("ct-range");
+    if (range) range.addEventListener("input", () => {
+      a[q.key] = +range.value;
+      save();
+      range.parentElement.classList.remove("untouched");
+      document.getElementById("ct-sv").textContent = range.value;
+      document.getElementById("ct-nextq").disabled = false;
+    });
+    const next = document.getElementById("ct-nextq");
+    if (next) next.addEventListener("click", () => {
+      if (q.kind === "text") { const v = document.getElementById("ct-text").value.trim(); if (v) a[q.key] = v; else delete a[q.key]; save(); }
+      go(1);
+    });
+  }
+
+  function finishSurvey() {
+    s.surveyMs = Date.now() - (s.surveyAt || s.t0 + s.payAt);
+    s.endedAt = new Date().toISOString();
+    s.phase = "done";
+    const row = buildRow(s);
+    s.row = row;
+    save();
+    const backup = store.get(BKEY, []); backup.push(row); store.set(BKEY, backup);
+    const out = store.get(QKEY, []); out.push(row); store.set(QKEY, out);
+    renderDone();
+  }
+
+  // ---------- Row for Google Sheets (one row per session) ----------
+  const avg = xs => (xs.every(v => v !== undefined && v !== "") ? Math.round(xs.reduce((s, v) => s + +v, 0) / xs.length * 100) / 100 : "");
+  const sec = ms => (ms == null ? "" : Math.round(ms / 100) / 10);
+  function buildRow(s) {
+    const ev = s.events;
+    const cart = (s.result && s.result.cart) || [];
+    const qty = id => cart.filter(l => l.id === id).reduce((n, l) => n + l.qty, 0);
+    const items = cart.reduce((n, l) => n + l.qty, 0);
+    const subtotal = cart.reduce((n, l) => n + l.unit * l.qty, 0);
+    // Task = one fried chicken or one burger. The ThinkBox combo contains a burger.
+    // Compare the cart with the plan made before entering the shop, item by item (by menu id).
+    const planList = s.plan || [];
+    const planQty = id => planList.filter(p => p.id === id).reduce((n, p) => n + p.qty, 0);
+    const planBaht = planList.reduce((n, p) => n + p.price * p.qty, 0);
+    const ids = [...new Set([...planList.map(p => p.id), ...cart.map(l => l.id)])];
+    const extra = ids.filter(id => qty(id) > planQty(id)).map(id => id + "×" + (qty(id) - planQty(id)));
+    const missing = ids.filter(id => planQty(id) > qty(id)).map(id => id + "×" + (planQty(id) - qty(id)));
+    const pageTimes = {};
+    const pages = ev.filter(x => x[1] === "page");
+    pages.forEach((p, i) => {
+      const end = i + 1 < pages.length ? pages[i + 1][0] : s.payAt;
+      const key = p[2].route.startsWith("/cart") || p[2].route.startsWith("/checkout") ? "cart" : "menu";
+      pageTimes[key] = (pageTimes[key] || 0) + Math.max(0, end - p[0]);
+    });
+    const first = type => { const x = ev.find(e => e[1] === type); return x ? x[0] : null; };
+    const count = (type, pred) => ev.filter(e => e[1] === type && (!pred || pred(e[2]))).length;
+    const comp = (s.result && s.result.companion) || {};
+    const site = comp.sites ? Object.values(comp.sites)[0] || {} : {};
+    const a = s.answers || {};
+    const susItems = Array.from({ length: 10 }, (_, i) => a["sus" + (i + 1)]);
+    const susScore = susItems.every(Boolean)
+      ? susItems.reduce((t, v, i) => t + (i % 2 === 0 ? +v - 1 : 5 - +v), 0) * 2.5 : "";
+    const row = {
+      session_id: s.id, version: s.v, participant: s.participant, group: s.group, assigned: s.assigned, slot: s.slot || "",
+      // "lab" = researcher link with ?p=, "public" = poster QR / shared link
+      source: s.participant ? "lab" : "public",
+      started_at: s.startedAt, ended_at: s.endedAt,
+      duration_s: sec(s.payAt), success_s: sec(s.surveyAt ? s.surveyAt - s.t0 - s.payAt : null), survey_s: sec(s.surveyMs),
+      first_add_s: sec(first("add")), menu_s: sec(pageTimes.menu || 0), cart_s: sec(pageTimes.cart || 0),
+      page_views: pages.length, cart_views: pages.filter(p => /^\/(cart|checkout)/.test(p[2].route)).length,
+      items, lines: cart.length, subtotal, total_paid: s.result && s.result.totalText ? +s.result.totalText.replace(/[^\d.]/g, "") : "",
+      plan: planList.map(p => p.id + "×" + p.qty).join(","), plan_baht: planBaht,
+      over_baht: subtotal - planBaht, match_plan: extra.length || missing.length ? 0 : 1,
+      extra_items: extra.join(","), extra_count: ids.reduce((n, id) => n + Math.max(0, qty(id) - planQty(id)), 0),
+      missing_items: missing.join(","),
+      qty_chicken: qty("chicken"), qty_burger: qty("burger"), qty_box: qty("box"),
+      qty_fries: qty("fries"), qty_drink: qty("drink"), qty_pie: qty("pie"), qty_thaitea: qty("thaitea"), qty_icecream: qty("icecream"),
+      upsize_kept: cart.some(l => /ชุดใหญ่/.test(l.option || "")) ? 1 : 0,
+      suggested_lines: cart.filter(l => l.suggested).length,
+      offers_shown: count("offer_shown"), offers_yes: count("offer", d => d.resp === "yes"),
+      adds: count("add"), removes: count("qty", d => d.d < 0),
+      vouchers_collected: ((s.result && s.result.vouchers) || []).length,
+      discounts: ((s.result && s.result.discounts) || []).join(" | "),
+      companion_shown: count("companion_shown") ? 1 : 0, companion_clicks: count("companion_click"),
+      helper_assist: site.assist ? site.assist.choice : "",
+      helper_intent: comp.intents ? JSON.stringify(comp.intents) : "",
+      helper_reflections: comp.reflections && comp.reflections.length ? JSON.stringify(comp.reflections) : "",
+      // "hidden" right before a page load is just the navigation, not leaving the tab.
+      tab_hidden: ev.filter((e, i) => e[1] === "hidden" && !(ev[i + 1] && ev[i + 1][1] === "page" && ev[i + 1][0] - e[0] < 2000)).length,
+      q_auto1: a.auto1 || "", q_auto2: a.auto2 || "", q_auto3: a.auto3 || "", q_auto4: a.auto4 || "",
+      q_press: a.press || "", q_sat1: a.sat1 || "",
+      autonomy: avg(["auto1", "auto2", "auto3", "auto4"].map(k => a[k])),
+      satisfaction: a.sat1 ? +a.sat1 : "",
+      q_over: a.over || "", q_why: (a.why || []).join(","), q_feel: a.feel || "", q_used: a.used || "",
+      ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
+      q_age: a.age || "", q_gender: a.gender || "", q_freq: a.freq || "", q_comment: a.comment || "",
+      device: `${s.device.w}x${s.device.h}${s.device.touch ? " touch" : ""}`, user_agent: s.device.ua,
+      plan_json: JSON.stringify(planList), cart_json: JSON.stringify(cart), events_json: JSON.stringify(ev)
+    };
+    return row;
+  }
+
+  // ---------- Sending ----------
+  async function flush() {
+    if (!ENDPOINT) return { ok: false, reason: "no-endpoint" };
+    const out = store.get(QKEY, []);
+    let sent = 0;
+    for (const row of out) {
+      try {
+        // Apps Script web apps do not send CORS headers: post as text/plain without reading the reply.
+        await fetch(ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row) });
+        sent++;
+      } catch { break; }
+    }
+    store.set(QKEY, out.slice(sent));
+    return { ok: sent === out.length, sent, left: out.length - sent };
+  }
+
+  function renderDone() {
+    mountPage(`
+      <div class="ct-card ct-center">
+        <div class="ct-hero" aria-hidden="true">🙏</div>
+        <h1>ขอบคุณมากครับ</h1>
+        <p class="ct-muted" id="ct-status">กำลังส่งข้อมูล…</p>
+        <div class="ct-task" style="text-align:left">
+          <b style="font-size:17px">เฉลย</b>
+          ร้านนี้ตั้งใจใส่เทคนิคชวนซื้อ เช่น ชุดคอมโบ ข้อเสนอหลังใส่ตะกร้า และเวลาจำกัด
+          เราศึกษาว่าผู้ช่วย “น้องคิด” ช่วยให้คนซื้อตามที่ตั้งใจได้ไหม ซึ่งบางคนจะเห็น บางคนไม่เห็น
+          <br><b style="display:inline;font-size:inherit">ขอความกรุณาอย่าเล่าให้คนที่ยังไม่ได้ลองฟังนะครับ</b>
+        </div>
+        <button class="ct-btn ct-small ct-ghost" id="ct-next">เริ่มผู้เข้าร่วมคนถัดไป (สำหรับผู้วิจัย)</button>
+      </div>`);
+    const status = document.getElementById("ct-status");
+    flush().then(r => {
+      if (r.ok) { status.className = "ct-ok"; status.textContent = "ส่งข้อมูลเรียบร้อย ปิดหน้านี้ได้เลย"; }
+      else if (r.reason === "no-endpoint") { status.className = "ct-err"; status.textContent = "ยังไม่ได้ตั้งค่าปลายทาง Google Sheet ข้อมูลถูกเก็บไว้ในเครื่องนี้ (ผู้วิจัยดูได้ที่ ?admin=1)"; }
+      else { status.className = "ct-err"; status.textContent = `ส่งไม่สำเร็จ ${r.left} รายการ ข้อมูลยังเก็บไว้ในเครื่องนี้ ระบบจะลองส่งใหม่ครั้งถัดไป`; }
+    });
+    document.getElementById("ct-next").addEventListener("click", () => {
+      if (!confirm("ล้างหน้าจอนี้และเริ่มผู้เข้าร่วมคนถัดไป?")) return;
+      try { localStorage.removeItem(SKEY); } catch {}
+      const u = new URL(location.href); u.searchParams.delete("demo"); u.searchParams.delete("p");
+      location.replace(u.href);
+    });
+  }
+
+  // ---------- Researcher page: ?admin=1 ----------
+  function renderAdmin() {
+    const backup = store.get(BKEY, []);
+    const out = store.get(QKEY, []);
+    const on = backup.filter(r => r.group === "on").length;
+    mountPage(`
+      <div class="ct-card ct-admin">
+        <h1>ข้อมูลในเครื่องนี้</h1>
+        <p class="ct-muted">ปลายทาง: ${ENDPOINT ? esc(ENDPOINT.slice(0, 60)) + "…" : "<span class='ct-err'>ยังไม่ได้ตั้งค่า</span>"}</p>
+        <p>ทั้งหมด <b>${backup.length}</b> session (ON ${on} · OFF ${backup.length - on}) · รอส่ง <b>${out.length}</b></p>
+        <table><tr><th>เวลา</th><th>กลุ่ม</th><th>รหัส</th><th>ยอด</th><th>เกิน (฿)</th></tr>
+          ${backup.slice(-15).reverse().map(r => `<tr><td>${esc((r.ended_at || "").slice(5, 16).replace("T", " "))}</td><td>${r.group}</td><td>${esc(r.participant || "–")}</td><td>${r.subtotal}</td><td>${r.over_baht}</td></tr>`).join("")}
+        </table>
+        <button class="ct-btn ct-small" id="ct-send"${out.length ? "" : " disabled"}>ส่งรายการที่ค้างอีกครั้ง</button>
+        <button class="ct-btn ct-small ct-ghost" id="ct-dl">ดาวน์โหลดทั้งหมด (JSON)</button>
+        <p class="ct-muted" id="ct-amsg"></p>
+      </div>`);
+    document.getElementById("ct-send").addEventListener("click", () => flush().then(r => {
+      document.getElementById("ct-amsg").textContent = r.ok ? "ส่งแล้ว" : "ยังส่งไม่ได้";
+      setTimeout(renderAdmin, 800);
+    }));
+    document.getElementById("ct-dl").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(backup, null, 1)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "choicetrap-sessions-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+    });
+  }
+
+  // ---------- Route ----------
+  if (params.has("admin") && !SHOW) renderAdmin();
+  else if (!s || !s.phase) renderStart();
+  else if (s.phase === "shopping") watchShopping();
+  else if (s.phase === "survey") (s.surveyAt ? renderSurvey() : renderSuccess());
+  else renderDone();
+})();
+</script>
 <script>(() => {
   "use strict";
+  if (!window.__CT_STUDY || !window.__CT_STUDY.shopping) return;
   const routes = ["/", "/menu", "/cart", "/checkout", "/gadget", "/gadget/cart", "/gadget/p/air", "/gadget/p/pro", "/gadget/p/lite"];
   const requested = new URLSearchParams(window.location.search).get("demo") || "/menu";
   const route = requested.replace(/\/+$/, "") || "/menu";
@@ -594,8 +1378,8 @@
   let cartPhase = dynamic ? 0 : 2;
   const onCart = /^\/(cart|checkout)/.test(location.pathname);
   if (dynamic && onCart) {
-    setTimeout(() => { cartPhase = 1; render(); }, 2000);
-    setTimeout(() => { cartPhase = 2; render(); }, 3500);
+    setTimeout(() => { cartPhase = 1; render(); }, 600);
+    setTimeout(() => { cartPhase = 2; render(); }, 1200);
   } else if (dynamic) {
     setTimeout(() => { menuReady = true; render(); }, 2500);
     setTimeout(() => { MENU.push(...LATER); render(); }, 6000);
@@ -720,6 +1504,7 @@
     })();
   }
 
+if (window.__CT_STUDY.group === "off") { /* control group: no companion */ } else
 (function () {
 "use strict";
 // Used inside the demo bundle's private scope; never installs a global chrome shim.
