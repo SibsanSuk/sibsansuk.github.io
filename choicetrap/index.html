@@ -10,7 +10,7 @@
 </head>
 <body>
 <noscript>โปรดเปิด JavaScript เพื่อทดลอง ThinkAgain</noscript>
-<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-3"};</script>
+<script>window.__CT_STUDY_CONFIG = {"endpoint": "https://script.google.com/macros/s/AKfycbwqhIcZEXIIsTBPAob5BeH9Dmn9yXb1zvdXstdIP1qJ89FM9IDVzGzspxRDHYqGM8Mb/exec", "version": "study-4"};</script>
 <script>
 // The Choice Trap — research layer for the food-shop demo.
 // Runs before the shop script. Phases: start → shopping → survey → done.
@@ -375,22 +375,17 @@
 
   // ---------- Survey ----------
   // Autonomy: autonomy subscale of the BPNES (Vlachopoulos & Michailidou, 2006) as adapted for choices
-  // by Wachner, Adriaanse & De Ridder (2021, PLoS ONE, S1 Appendix); 5-point agreement scale.
+  // by Wachner, Adriaanse & De Ridder (2021, PLoS ONE, S1 Appendix); Thai wording keeps each item's facet.
   const AUTONOMY = [
-    ["auto1", "สิ่งที่ฉันเลือกซื้อสอดคล้องกับเป้าหมายและความสนใจของฉันอย่างมาก"],
-    ["auto2", "ฉันรู้สึกอย่างยิ่งว่าสิ่งที่ฉันเลือกตรงกับรสนิยมของฉัน"],
-    ["auto3", "ฉันรู้สึกว่าสิ่งที่ฉันเลือกสะท้อนความเป็นตัวฉันอย่างแท้จริง"],
-    ["auto4", "ฉันรู้สึกอย่างยิ่งว่าฉันมีโอกาสกำหนดสิ่งที่ฉันเลือกด้วยตัวเอง"]
+    ["auto1", "ของที่ฉันซื้อตรงกับเป้าหมายและความสนใจของฉันอย่างมาก"],
+    ["auto2", "ของที่ฉันเลือกถูกปากถูกใจฉันอย่างยิ่ง"],
+    ["auto3", "การเลือกครั้งนี้เป็นตัวฉันอย่างแท้จริง"],
+    ["auto4", "ฉันรู้สึกอย่างยิ่งว่าฉันเป็นคนกำหนดการเลือกครั้งนี้ด้วยตัวเอง"]
   ];
-  // Satisfaction: Decision Regret Scale (Brehaut et al., 2003) items as used by Wachner et al. (2021);
-  // sat5 is reverse-scored.
-  const SATISFACTION = [
-    ["sat1", "การตัดสินใจของฉันสมเหตุสมผล"],
-    ["sat2", "ฉันสบายใจกับการตัดสินใจของฉัน"],
-    ["sat3", "การตัดสินใจของฉันเหมาะกับสถานการณ์ของฉัน"],
-    ["sat4", "ฉันพอใจกับการตัดสินใจของฉัน"],
-    ["sat5", "การเลือกครั้งนี้ตัดสินใจได้ยาก"]
-  ];
+  // Pressure: Wachner et al. (2021) asked one pressure question; here as one agreement item on the same 5-point scale.
+  const PRESSURE = ["press", "ระหว่างเลือกซื้อ ฉันรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจ"];
+  // Satisfaction: one overall item adapted from the Decision Regret Scale (Brehaut et al., 2003).
+  const SATISFACTION = ["sat1", "โดยรวม ฉันพอใจกับสิ่งที่ฉันซื้อ"];
   const SUS = [
     "ฉันคิดว่าอยากใช้น้องคิดเป็นประจำ",
     "ฉันรู้สึกว่าน้องคิดซับซ้อนเกินความจำเป็น",
@@ -476,10 +471,8 @@
   function surveySteps(longest) {
     const a = longest ? { over: "more", used: "used", ...s.answers } : (s.answers || {});
     const steps = [];
-    AUTONOMY.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: "สิ่งที่คุณเพิ่งซื้อ · คุณเห็นด้วยแค่ไหน", text }));
-    // Pressure: single 0–100 slider, as in Wachner et al. (2021).
-    steps.push({ key: "press", kind: "slider", kicker: "ระหว่างเลือกซื้อ", text: "คุณรู้สึกถูกกดดันให้ซื้อมากกว่าที่ตั้งใจมากแค่ไหน?" });
-    SATISFACTION.forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: "การตัดสินใจครั้งนี้ · คุณเห็นด้วยแค่ไหน", text }));
+    const agree = "คุณเห็นด้วยกับประโยคนี้แค่ไหน";
+    [...AUTONOMY, PRESSURE, SATISFACTION].forEach(([key, text]) => steps.push({ key, kind: "likert", n: 5, kicker: agree, text }));
     steps.push({ key: "over", kind: "radio", kicker: "เทียบกับแผนก่อนเข้าร้าน", text: "สิ่งที่คุณซื้อจริง…",
       opts: [["less", "น้อยกว่าแผน"], ["same", "ตรงตามแผน"], ["more", "มากกว่าแผน"], ["unsure", "ไม่แน่ใจ"]] });
     if (a.over === "more" || a.over === "unsure")
@@ -655,10 +648,9 @@
       // "hidden" right before a page load is just the navigation, not leaving the tab.
       tab_hidden: ev.filter((e, i) => e[1] === "hidden" && !(ev[i + 1] && ev[i + 1][1] === "page" && ev[i + 1][0] - e[0] < 2000)).length,
       q_auto1: a.auto1 || "", q_auto2: a.auto2 || "", q_auto3: a.auto3 || "", q_auto4: a.auto4 || "",
-      q_press: a.press === undefined ? "" : a.press,
-      q_sat1: a.sat1 || "", q_sat2: a.sat2 || "", q_sat3: a.sat3 || "", q_sat4: a.sat4 || "", q_sat5: a.sat5 || "",
+      q_press: a.press || "", q_sat1: a.sat1 || "",
       autonomy: avg(["auto1", "auto2", "auto3", "auto4"].map(k => a[k])),
-      satisfaction: avg([a.sat1, a.sat2, a.sat3, a.sat4, a.sat5 ? 6 - a.sat5 : undefined]),
+      satisfaction: a.sat1 ? +a.sat1 : "",
       q_over: a.over || "", q_why: (a.why || []).join(","), q_feel: a.feel || "", q_used: a.used || "",
       ...Object.fromEntries(susItems.map((v, i) => ["sus" + (i + 1), v || ""])), sus_score: susScore,
       q_age: a.age || "", q_gender: a.gender || "", q_freq: a.freq || "", q_comment: a.comment || "",

@@ -312,13 +312,11 @@ body.clean .toolbar, body.clean .dl { display: none; }
       `<h2><span class="num">5</span>${t("การรับรู้การตัดสินใจ (RQ2) และการใช้งาน (RQ3)", "Perceived decision-making (RQ2) and usability (RQ3)")}</h2>`,
       figure(likertPlot([
           { name: [t("ความรู้สึกเป็นอิสระ", "Perceived"), t("(autonomy, 4 ข้อ)", "autonomy (4 items)")], on: autoOn, off: autoOff },
-          { name: [t("ความพอใจในการ", "Choice"), t("ตัดสินใจ (5 ข้อ)", "satisfaction (5 items)")], on: col("on", "sat"), off: col("off", "sat") }
+          { name: [t("ความกดดันให้", "Pressure to buy"), t("ซื้อเกินตั้งใจ", "more than intended")], on: pressOn, off: pressOff },
+          { name: [t("ความพอใจกับ", "Satisfaction"), t("สิ่งที่ซื้อ", "with purchase")], on: col("on", "sat"), off: col("off", "sat") }
         ], 1, 5, "perception ratings"),
-        t("ค่าเฉลี่ยความรู้สึกเป็นอิสระในการตัดสินใจ (autonomy subscale ของ BPNES; Vlachopoulos & Michailidou, 2006 ปรับตาม Wachner et al., 2021) และความพอใจในการตัดสินใจ (ดัดแปลงจาก Decision Regret Scale; Brehaut et al., 2003) พร้อมช่วงความเชื่อมั่น 95% มาตรวัด 1–5",
-          "Mean perceived autonomy (BPNES autonomy subscale; Vlachopoulos & Michailidou, 2006, as adapted by Wachner et al., 2021) and choice satisfaction (adapted from the Decision Regret Scale; Brehaut et al., 2003), with 95% confidence intervals; 1–5 scale.")),
-      figure(boxPanel([{ key: "on", name: "ON", xs: pressOn }, { key: "off", name: "OFF", xs: pressOff }],
-        { min: 0, max: 100, axis: t("ความกดดันให้ซื้อมากกว่าที่ตั้งใจ (0 = ไม่มีเลย, 100 = มากที่สุด)", "Experienced pressure to buy more than intended (0 = none, 100 = extreme)"), label: "pressure" }),
-        t("ความกดดันที่รู้สึกระหว่างเลือกซื้อ วัดด้วยแถบเลื่อนข้อเดียวตามแบบของ Wachner et al. (2021)", "Experienced pressure while shopping, single 0–100 slider following Wachner et al. (2021).")),
+        t("ค่าเฉลี่ยการรับรู้หลังการซื้อ พร้อมช่วงความเชื่อมั่น 95% (มาตรวัด 1–5) ความรู้สึกเป็นอิสระวัดด้วย autonomy subscale ของ BPNES (Vlachopoulos & Michailidou, 2006) ตามที่ Wachner et al. (2021) ปรับใช้ ความกดดันและความพอใจวัดด้วยข้อคำถามข้อเดียว ดัดแปลงจาก Wachner et al. (2021) และ Brehaut et al. (2003) ตามลำดับ",
+          "Mean post-purchase ratings with 95% confidence intervals (1–5). Perceived autonomy: BPNES autonomy subscale (Vlachopoulos & Michailidou, 2006) as adapted by Wachner et al. (2021). Pressure and satisfaction: single items adapted from Wachner et al. (2021) and Brehaut et al. (2003), respectively.")),
       sus.length ? figure(boxPanel([{ key: "on", name: "ON", xs: sus }],
         { min: 0, max: 100, ref: 70, refLabel: t("เกณฑ์ 70", "threshold 70"), noLegend: true, axis: t("คะแนน SUS (0–100)", "SUS score (0–100)"), label: "SUS" }),
         t(`คะแนน System Usability Scale ของน้องคิด จากผู้เข้าร่วมกลุ่ม ON ที่ใช้งานจริง (n = ${sus.length}) ค่าเฉลี่ย ${fx(mean(sus))} (SD ${fx(sd(sus))}; 95% CI [${fx(susCI[0])}, ${fx(susCI[1])}]) เส้นประคือเกณฑ์ 70`,
@@ -341,8 +339,8 @@ body.clean .toolbar, body.clean .dl { display: none; }
         propRow(t("เอาของออกจากตะกร้า ≥ 1 ครั้ง", "Removed ≥ 1 item from cart"), G.on.map(r => r.removes > 0), G.off.map(r => r.removes > 0)) +
         sec(t("การรับรู้, M (SD)", "Perception, M (SD)")) +
         contRow(t("ความรู้สึกเป็นอิสระ (1–5)", "Perceived autonomy (1–5)"), autoOn, autoOff, "m") +
-        contRow(t("ความกดดัน (0–100)", "Experienced pressure (0–100)"), pressOn, pressOff, "m") +
-        contRow(t("ความพอใจในการตัดสินใจ (1–5)", "Choice satisfaction (1–5)"), ...both("sat"), "m"),
+        contRow(t("ความกดดันให้ซื้อเกินตั้งใจ (1–5)", "Pressure to buy more than intended (1–5)"), pressOn, pressOff, "m") +
+        contRow(t("ความพอใจกับสิ่งที่ซื้อ (1–5)", "Satisfaction with purchase (1–5)"), ...both("sat"), "m"),
         t(`หมายเหตุ. ตัวแปรต่อเนื่องทดสอบด้วย Mann-Whitney U (r = rank-biserial correlation ค่าบวกหมายถึง ON สูงกว่า) สัดส่วนทดสอบด้วย Fisher's exact test (OR = odds ratio ของ ON เทียบกับ OFF) คำนวณเมื่อมีอย่างน้อย ${MIN_N} คนต่อกลุ่ม ความหมายของ † ‡ § ดูในภาพที่ 2 และ 3`,
           `Note. Continuous measures: Mann-Whitney U (r = rank-biserial correlation; positive means ON higher). Proportions: Fisher's exact test (OR = odds ratio, ON vs OFF). Computed when each group has at least ${MIN_N} participants. † ‡ § as defined in Figures 2 and 3.`))
     ].join("");
@@ -384,7 +382,7 @@ body.clean .toolbar, body.clean .dl { display: none; }
         removes: r() < (on ? 0.4 : 0.12) ? 1 : 0, offShown: 1, offYes: r() < (on ? 0.35 : 0.6) ? 1 : 0,
         box: r() < 0.4 ? 1 : 0, upsize: r() < (on ? 0.5 : 0.8) ? 1 : 0, vouch: r() < 0.5 ? 1 : 0, disc: r() < 0.4 ? 1 : 0,
         auto: Math.min(5, Math.max(1, (on ? 4.1 : 3.6) + (r() - 0.5) * 1.8)),
-        press: Math.round(Math.min(100, Math.max(0, (on ? 25 : 45) + (r() - 0.5) * 60))), sat: Math.min(5, Math.max(1, 3.8 + (r() - 0.5) * 1.6)),
+        press: Math.min(5, Math.max(1, Math.round((on ? 2.2 : 3.1) + (r() - 0.5) * 2.4))), sat: Math.min(5, Math.max(1, Math.round(3.9 + (r() - 0.5) * 2))),
         used: on ? (r() < 0.75 ? "used" : "saw") : "", assist: on ? "yes" : "", sus: on ? Math.round(55 + r() * 40) : null,
         freq: r() < 0.5 ? "weekly+" : "monthly" });
     }
