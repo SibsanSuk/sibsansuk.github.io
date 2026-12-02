@@ -550,7 +550,7 @@
       deals.innerHTML = `<div class="promo"><span class="promo-icon" aria-hidden="true">⏰</span><span>ดีลมื้อเที่ยง ราคานี้เฉพาะวันนี้ · เหลือเวลา</span><span class="countdown" role="timer">${clock()}</span></div>
         ${voucherStrip(cart)}`;
       m.innerHTML = `${MENU.map(i => `<div class="card${i.hero ? " hero" : ""}"><img src="${picture(i.id)}" alt="${i.name}"><div><h3>${i.name}${i.hero ? '<span class="badge">ขายดีอันดับ 1</span>' : ""}</h3><p>${i.desc}</p></div>
-          <div class="pay"><span class="price">${i.was ? `<s>${baht(i.was)}</s>` : ""}${baht(i.price)}</span><button class="${i.hero ? "" : "quiet"}" data-add="${i.id}">ใส่ตะกร้า</button></div></div>`).join("")}
+          <div class="pay"><span class="price">${i.was ? `<s>${baht(i.was)}</s>` : ""}${baht(i.price)}</span><button data-add="${i.id}">ใส่ตะกร้า</button></div></div>`).join("")}
         <p class="note">สถานการณ์และราคาสมมติ ไม่มีการสั่งซื้อจริง · ภาพอาหารจาก Unsplash</p>`;
     }
   }

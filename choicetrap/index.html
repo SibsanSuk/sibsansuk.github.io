@@ -304,6 +304,13 @@
   // ---------- Shopping: logging ----------
   function watchShopping() {
     log("page", { route });
+    // Group ON: น้องคิด appears only on the cart page. On the menu it still runs, hidden, so it can
+    // note the persuasive techniques it later explains at the cart.
+    if (s.group === "on" && !/^\/(cart|checkout)/.test(route)) {
+      const st = document.createElement("style");
+      st.textContent = "thinkagain-companion { display: none !important; }";
+      document.head.appendChild(st);
+    }
     const cartLine = i => { const c = shopGet("fixture-cart", []); return c[i] ? c[i].id : null; };
 
     document.addEventListener("click", e => {
@@ -339,7 +346,7 @@
         if (n.classList.contains("offer-backdrop")) {
           const title = n.querySelector(".offer-head");
           log("offer_shown", { title: title ? title.textContent.trim() : "" });
-        } else if (n.localName === "thinkagain-companion" && !companionSeen) {
+        } else if (n.localName === "thinkagain-companion" && !companionSeen && /^\/(cart|checkout)/.test(route)) {
           companionSeen = true;
           log("companion_shown");
         }
@@ -1286,7 +1293,7 @@
       deals.innerHTML = `<div class="promo"><span class="promo-icon" aria-hidden="true">⏰</span><span>ดีลมื้อเที่ยง ราคานี้เฉพาะวันนี้ · เหลือเวลา</span><span class="countdown" role="timer">${clock()}</span></div>
         ${voucherStrip(cart)}`;
       m.innerHTML = `${MENU.map(i => `<div class="card${i.hero ? " hero" : ""}"><img src="${picture(i.id)}" alt="${i.name}"><div><h3>${i.name}${i.hero ? '<span class="badge">ขายดีอันดับ 1</span>' : ""}</h3><p>${i.desc}</p></div>
-          <div class="pay"><span class="price">${i.was ? `<s>${baht(i.was)}</s>` : ""}${baht(i.price)}</span><button class="${i.hero ? "" : "quiet"}" data-add="${i.id}">ใส่ตะกร้า</button></div></div>`).join("")}
+          <div class="pay"><span class="price">${i.was ? `<s>${baht(i.was)}</s>` : ""}${baht(i.price)}</span><button data-add="${i.id}">ใส่ตะกร้า</button></div></div>`).join("")}
         <p class="note">สถานการณ์และราคาสมมติ ไม่มีการสั่งซื้อจริง · ภาพอาหารจาก Unsplash</p>`;
     }
   }
