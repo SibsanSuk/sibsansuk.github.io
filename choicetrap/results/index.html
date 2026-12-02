@@ -315,8 +315,8 @@ body.clean .toolbar, body.clean .dl { display: none; }
           { name: [t("ความกดดันให้", "Pressure to buy"), t("ซื้อเกินตั้งใจ", "more than intended")], on: pressOn, off: pressOff },
           { name: [t("ความพอใจกับ", "Satisfaction"), t("สิ่งที่ซื้อ", "with purchase")], on: col("on", "sat"), off: col("off", "sat") }
         ], 1, 5, "perception ratings"),
-        t("ค่าเฉลี่ยการรับรู้หลังการซื้อ พร้อมช่วงความเชื่อมั่น 95% (มาตรวัด 1–5) ความรู้สึกเป็นอิสระวัดด้วย autonomy subscale ของ BPNES (Vlachopoulos & Michailidou, 2006) ตามที่ Wachner et al. (2021) ปรับใช้ ความกดดันและความพอใจวัดด้วยข้อคำถามข้อเดียว ดัดแปลงจาก Wachner et al. (2021) และ Brehaut et al. (2003) ตามลำดับ",
-          "Mean post-purchase ratings with 95% confidence intervals (1–5). Perceived autonomy: BPNES autonomy subscale (Vlachopoulos & Michailidou, 2006) as adapted by Wachner et al. (2021). Pressure and satisfaction: single items adapted from Wachner et al. (2021) and Brehaut et al. (2003), respectively.")),
+        t("ค่าเฉลี่ยการรับรู้หลังการซื้อ พร้อมช่วงความเชื่อมั่น 95% (มาตรวัด 1–5) ความรู้สึกเป็นอิสระวัดด้วย autonomy subscale ของ BPNES (Vlachopoulos & Michailidou, 2006) ปรับใช้กับการเลือกซื้อตามแนวของ Wachner et al. (2021) ความกดดันและความพอใจวัดด้วยข้อคำถามข้อเดียว ดัดแปลงจาก Wachner et al. (2021) และ Brehaut et al. (2003) ตามลำดับ",
+          "Mean post-purchase ratings with 95% confidence intervals (1–5). Perceived autonomy: BPNES autonomy subscale (Vlachopoulos & Michailidou, 2006) applied to a purchase choice following Wachner et al. (2021). Pressure and satisfaction: single items adapted from Wachner et al. (2021) and Brehaut et al. (2003), respectively.")),
       sus.length ? figure(boxPanel([{ key: "on", name: "ON", xs: sus }],
         { min: 0, max: 100, ref: 70, refLabel: t("เกณฑ์ 70", "threshold 70"), noLegend: true, axis: t("คะแนน SUS (0–100)", "SUS score (0–100)"), label: "SUS" }),
         t(`คะแนน System Usability Scale ของน้องคิด จากผู้เข้าร่วมกลุ่ม ON ที่ใช้งานจริง (n = ${sus.length}) ค่าเฉลี่ย ${fx(mean(sus))} (SD ${fx(sd(sus))}; 95% CI [${fx(susCI[0])}, ${fx(susCI[1])}]) เส้นประคือเกณฑ์ 70`,
